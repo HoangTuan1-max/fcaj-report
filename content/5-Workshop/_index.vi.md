@@ -19,7 +19,7 @@ Seller Photo QC là web app serverless trên AWS, kiểm tra ảnh sản phẩm 
 - Gói triển khai (`spqc-slice6-6l.zip`) tải lên CloudShell bằng Actions → Upload file.
 
 ### 2. Kiến trúc và luồng dữ liệu
-[CẦN THÊM: sơ đồ kiến trúc em tự vẽ trên draw.io, đặt ảnh trong static/images/5-Workshop/ rồi chèn bằng `![architecture](/images/5-Workshop/architecture.png)`]
+![Kiến trúc Seller Photo QC](/images/architecture.png)
 
 Dịch vụ: CloudFront và S3 (web), Cognito, API Gateway (HTTP API), ba hàm Lambda, S3 (ảnh), SQS cùng hàng đợi lỗi, DynamoDB, Rekognition, CloudWatch với SNS, lịch sử sự kiện CloudTrail, IAM, Budgets, và AWS SAM với CloudFormation để triển khai.
 

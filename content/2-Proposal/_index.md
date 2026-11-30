@@ -28,7 +28,7 @@ A web app that checks a batch of photos against a sourced rule set. Photos go st
 ### 3. Solution Architecture
 The system is a serverless, event-driven architecture in one Region (ap-southeast-2, Sydney).
 
-[TO ADD: the architecture diagram I draw myself in draw.io, put the image file in static/images/2-Proposal/ and insert it with `![Seller Photo QC architecture](/images/2-Proposal/architecture.png)`]
+![Seller Photo QC architecture](/images/architecture.png)
 
 *AWS services used*
 - *Amazon CloudFront and Amazon S3*: serve the static web; the bucket stays private and only CloudFront can read it through Origin Access Control. CloudFront adds security headers (a strict Content-Security-Policy, no framing, no referrer); both buckets block public access, use AES256 encryption and refuse non-HTTPS connections.
@@ -73,9 +73,8 @@ The system is a serverless, event-driven architecture in one Region (ap-southeas
 - *30/11*: build the system, finish the report and submit.
 
 ### 6. Budget Estimation
-The figures below are estimates for demo volume; I will cross-check them with the AWS Pricing Calculator (Asia Pacific (Sydney) Region).
+The figures below are estimates for demo volume, calculated from AWS public prices for the Sydney Region; no AWS Pricing Calculator export is attached.
 
-[TO FILL: AWS Pricing Calculator link once the estimate is built]
 
 *Demo volume assumption*: about 30 sessions × 9 photos plus about 210 evaluation photos, roughly 500 photos, two Rekognition calls per photo, about 10 users.
 

@@ -7,13 +7,13 @@ chapter: false
 
 # Báo cáo thực tập
 ### Thông tin sinh viên:
-&emsp; **Họ và tên:** [CẦN ĐIỀN]
+&emsp; **Họ và tên:** Hoàng Đức Tuấn
 
-&emsp; **Mã số sinh viên:** [CẦN ĐIỀN]
+&emsp; **Mã số sinh viên:** SE193231
 
-&emsp; **Trường:** [CẦN ĐIỀN]
+&emsp; **Trường:** Đại học FPT (FPT University)
 
-&emsp; **Ngành:** [CẦN ĐIỀN]
+&emsp; **Ngành:** Kỹ thuật phần mềm
 
 &emsp; **Công ty thực tập:** Công ty TNHH Amazon Web Services Việt Nam
 

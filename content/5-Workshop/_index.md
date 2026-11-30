@@ -19,7 +19,7 @@ Seller Photo QC is a serverless web app on AWS that checks product photos agains
 - The deployment package (`spqc-slice6-6l.zip`) uploaded to CloudShell with Actions → Upload file.
 
 ### 2. Architecture and data flow
-[TO ADD: my own architecture diagram from draw.io, saved in static/images/5-Workshop/ and inserted with `![architecture](/images/5-Workshop/architecture.png)`]
+![Seller Photo QC architecture](/images/architecture.png)
 
 Services: CloudFront and S3 (web), Cognito, API Gateway (HTTP API), three Lambda functions, S3 (images), SQS with a dead-letter queue, DynamoDB, Rekognition, CloudWatch with SNS, CloudTrail event history, IAM, Budgets, and AWS SAM with CloudFormation for deployment.
 

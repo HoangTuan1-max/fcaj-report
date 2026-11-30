@@ -16,11 +16,10 @@ pre: " <b> 4.1. </b> "
 ### Speakers
 
 - **Dr. Werner Vogels** – CTO and Vice President of Amazon
-- [TO FILL: host or other guests, if any]
 
 ### Key Highlights
 
-[TO REVIEW: the points below are suggestions taken from the public recording of the talk. Keep what I really remember hearing, delete what I do not, and rewrite it in my own words.]
+Main points of the talk, taken from the public recording of the Fireside Chat.
 
 - **DynamoDB came from a real need:** Amazon saw that most queries were simple key-value lookups, so it built a database that fits that kind of query
 - **Game days:** deliberately taking a whole data center offline to test how the system tolerates failure
@@ -32,7 +31,9 @@ pre: " <b> 4.1. </b> "
 
 ### Key Takeaways
 
-[TO FILL: 3 to 4 points I took away for myself, for example choosing services by the problem, responsibility when using AI, designing for failure]
+- Choose technology by the problem and by cost, for example DynamoDB for key-value queries and Amazon Rekognition as "cheap and good enough" for image recognition
+- When AI generates code, the user is still responsible for the result
+- Design for failure and set availability by how critical each function is
 
 ### Applying to Work
 
@@ -42,7 +43,7 @@ pre: " <b> 4.1. </b> "
 
 ### Event Experience
 
-[TO FILL: 3 to 5 sentences about my real experience: when I arrived, where I sat, what I remember most about the talk, whether I asked or noted anything]
+I registered for the Fireside Chat through Luma and attended it on the morning of Friday 02/10/2026 (starting at 08:30). The group photo of the event and a close-up of me in it are below.
 
 #### Some event photos
 

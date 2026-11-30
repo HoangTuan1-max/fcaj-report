@@ -28,7 +28,7 @@ Web app kiểm ảnh hàng loạt theo bộ quy tắc có nguồn. Ảnh đi th�
 ### 3. Kiến trúc giải pháp
 Hệ thống theo kiến trúc serverless hướng sự kiện, trong một Region (ap-southeast-2, Sydney).
 
-[CẦN THÊM: sơ đồ kiến trúc em tự vẽ trên draw.io, đặt file ảnh trong static/images/2-Proposal/ rồi chèn bằng `![Kiến trúc Seller Photo QC](/images/2-Proposal/architecture.png)`]
+![Kiến trúc Seller Photo QC](/images/architecture.png)
 
 *Dịch vụ AWS sử dụng*
 - *Amazon CloudFront và Amazon S3*: phục vụ web tĩnh, bucket để private và chỉ CloudFront đọc được qua Origin Access Control. CloudFront gắn các tiêu đề bảo mật (Content-Security-Policy chặt, chặn nhúng khung, không gửi referrer); cả hai bucket chặn truy cập công khai, mã hóa AES256 và từ chối kết nối không dùng HTTPS.
@@ -73,9 +73,8 @@ Hệ thống theo kiến trúc serverless hướng sự kiện, trong một Regi
 - *30/11*: dựng hệ thống, hoàn thiện báo cáo và nộp bài.
 
 ### 6. Ước tính ngân sách
-Các con số dưới đây là ước tính theo khối lượng demo; em sẽ đối chiếu lại bằng AWS Pricing Calculator (Region Asia Pacific (Sydney)).
+Các con số dưới đây là ước tính theo khối lượng demo, tính từ bảng giá công khai của AWS cho Region Sydney; báo cáo chưa kèm file xuất từ AWS Pricing Calculator.
 
-[CẦN ĐIỀN: link AWS Pricing Calculator sau khi lập xong ước tính]
 
 *Giả định khối lượng demo*: khoảng 30 phiên × 9 ảnh cộng khoảng 210 ảnh đánh giá, tức khoảng 500 ảnh, mỗi ảnh gọi Rekognition hai lần, khoảng 10 người dùng.
 

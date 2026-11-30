@@ -7,13 +7,13 @@ chapter: false
 
 # Internship Report
 ### Student information:
-&emsp; **Full name:** [TO FILL]
+&emsp; **Full name:** Hoàng Đức Tuấn
 
-&emsp; **Student ID:** [TO FILL]
+&emsp; **Student ID:** SE193231
 
-&emsp; **University:** [TO FILL]
+&emsp; **University:** FPT University
 
-&emsp; **Major:** [TO FILL]
+&emsp; **Major:** Software Engineering
 
 &emsp; **Internship company:** Amazon Web Services Vietnam Co., Ltd.
 

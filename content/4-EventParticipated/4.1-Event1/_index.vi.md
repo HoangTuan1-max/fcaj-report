@@ -16,11 +16,10 @@ pre: " <b> 4.1. </b> "
 ### Danh Sách Diễn Giả
 
 - **Dr. Werner Vogels** - CTO kiêm Phó Chủ tịch Amazon
-- [CẦN ĐIỀN: người dẫn chương trình hoặc khách mời khác, nếu có]
 
 ### Nội Dung Nổi Bật
 
-[CẦN KIỂM LẠI: các ý dưới đây là gợi ý lấy từ bản ghi hình công khai của buổi nói. Giữ ý nào em thật sự nhớ đã nghe, xóa ý nào không nhớ, và viết lại bằng lời của em.]
+Tóm tắt các ý chính của buổi nói, theo bản ghi hình công khai của buổi Fireside Chat.
 
 - **DynamoDB ra đời từ nhu cầu thực tế:** Amazon thấy phần lớn truy vấn chỉ là tra cứu theo khóa (key-value), nên làm ra một cơ sở dữ liệu đúng cho kiểu truy vấn đó
 - **Game day:** chủ động cắt hẳn một trung tâm dữ liệu để thử khả năng chịu lỗi của hệ thống
@@ -32,7 +31,9 @@ pre: " <b> 4.1. </b> "
 
 ### Những Gì Học Được
 
-[CẦN ĐIỀN: 3 đến 4 ý em rút ra cho bản thân, ví dụ về cách chọn dịch vụ theo bài toán, về trách nhiệm khi dùng AI, về thiết kế để chịu lỗi]
+- Chọn công nghệ theo bài toán và chi phí, ví dụ DynamoDB cho truy vấn kiểu key-value, Amazon Rekognition "rẻ mà đủ tốt" cho nhận diện ảnh
+- Khi dùng AI để sinh code, người dùng vẫn chịu trách nhiệm cho kết quả
+- Thiết kế để chịu lỗi và đặt độ sẵn sàng theo mức quan trọng của từng chức năng
 
 ### Ứng Dụng Vào Công Việc
 
@@ -42,7 +43,7 @@ pre: " <b> 4.1. </b> "
 
 ### Trải nghiệm trong event
 
-[CẦN ĐIỀN: em tự viết 3 đến 5 câu về trải nghiệm thật của mình: đến lúc nào, ngồi ở đâu, buổi nói có gì làm em nhớ nhất, em đã hỏi hay ghi chép gì]
+Em đăng ký buổi Fireside Chat qua Luma và tham dự sáng Thứ Sáu 02/10/2026 (bắt đầu 08:30). Ảnh chụp chung của buổi và ảnh em trong đó ở phần dưới.
 
 #### Một số hình ảnh khi tham gia sự kiện
 
