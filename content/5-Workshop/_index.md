@@ -12,6 +12,8 @@ Seller Photo QC is a serverless web app on AWS that checks product photos agains
 
 **Live demo:** <https://d3fe1ykemmnhkq.cloudfront.net/> (sign-in required; new users can create a free account on the sign-in page).
 
+**Source code:** <https://github.com/HoangTuan1-max/seller-photo-qc> (the deployed package, with tests and an operations guide).
+
 ### 1. Prerequisites
 - An AWS account on the Free plan; this account can only use the Sydney Region (ap-southeast-2).
 - AWS CloudShell in Sydney (AWS SAM CLI and Python 3.13 are already there).

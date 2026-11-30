@@ -12,6 +12,8 @@ Seller Photo QC là web app serverless trên AWS, kiểm tra ảnh sản phẩm 
 
 **Demo trực tiếp:** <https://d3fe1ykemmnhkq.cloudfront.net/> (cần đăng nhập; người dùng mới có thể tạo tài khoản miễn phí ở trang đăng nhập).
 
+**Mã nguồn:** <https://github.com/HoangTuan1-max/seller-photo-qc> (gói đang chạy, kèm bộ kiểm thử và hướng dẫn vận hành).
+
 ### 1. Điều kiện tiên quyết
 - Một tài khoản AWS gói Free; tài khoản này chỉ dùng được Region Sydney (ap-southeast-2).
 - AWS CloudShell ở Sydney (đã có sẵn AWS SAM CLI và Python 3.13).
