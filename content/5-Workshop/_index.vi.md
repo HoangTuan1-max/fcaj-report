@@ -18,7 +18,7 @@ Seller Photo QC là web app serverless trên AWS, kiểm tra ảnh sản phẩm 
 - Một tài khoản AWS gói Free; tài khoản này chỉ dùng được Region Sydney (ap-southeast-2).
 - AWS CloudShell ở Sydney (đã có sẵn AWS SAM CLI và Python 3.13).
 - Một địa chỉ email để nhận cảnh báo CloudWatch qua SNS.
-- Gói triển khai (`spqc-slice6-6l.zip`) tải lên CloudShell bằng Actions → Upload file.
+- Git để lấy mã nguồn công khai. Commit `5753a6ab` chứa bản 6l dùng trong bài workshop.
 
 ### 2. Kiến trúc và luồng dữ liệu
 ![Kiến trúc Seller Photo QC](/images/architecture.png)
@@ -34,11 +34,11 @@ Dịch vụ: CloudFront và S3 (web), Cognito, API Gateway (HTTP API), ba hàm L
 7. Log, metric và bốn alarm của CloudWatch báo vấn đề qua email bằng SNS; AWS Budgets cảnh báo khi chi phí vượt ngưỡng.
 
 ### 3. Các bước triển khai
-1. Mở AWS CloudShell ở Region Sydney và tải gói zip lên.
-2. Giải nén và chạy script triển khai trong thư mục vừa giải nén:
+1. Mở AWS CloudShell ở Sydney.
+2. Lấy mã nguồn, chọn đúng bản workshop rồi chạy script triển khai:
 
 ```bash
-unzip -o ~/spqc-slice6-6l.zip -d ~/spqc && cd ~/spqc && bash tools/run-sydney.sh
+git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach 5753a6ab && bash tools/run-sydney.sh
 ```
 
 3. Nhập email nhận cảnh báo khi script hỏi và xác nhận triển khai. Script cập nhật stack `spqc`, đăng các tệp web, in `WebUrl` và `UserPoolId`, rồi chạy bài kiểm tra nhanh với một tài khoản Cognito tạm.

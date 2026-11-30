@@ -18,7 +18,7 @@ Seller Photo QC is a serverless web app on AWS that checks product photos agains
 - An AWS account on the Free plan; this account can only use the Sydney Region (ap-southeast-2).
 - AWS CloudShell in Sydney (AWS SAM CLI and Python 3.13 are already there).
 - An email address to receive CloudWatch alerts through SNS.
-- The deployment package (`spqc-slice6-6l.zip`) uploaded to CloudShell with Actions → Upload file.
+- Git access to the public source repository. Commit `5753a6ab` contains the 6l source used for this workshop.
 
 ### 2. Architecture and data flow
 ![Seller Photo QC architecture](/images/architecture.png)
@@ -34,11 +34,11 @@ Services: CloudFront and S3 (web), Cognito, API Gateway (HTTP API), three Lambda
 7. CloudWatch logs, metrics and four alarms report problems by email through SNS; AWS Budgets warns when cost crosses the threshold.
 
 ### 3. Step-by-step deployment
-1. Open AWS CloudShell in the Sydney Region and upload the package zip.
-2. Unzip it and run the deployment script from the unzipped folder:
+1. Open AWS CloudShell in Sydney.
+2. Clone the source, select the workshop version and run its deployment script:
 
 ```bash
-unzip -o ~/spqc-slice6-6l.zip -d ~/spqc && cd ~/spqc && bash tools/run-sydney.sh
+git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach 5753a6ab && bash tools/run-sydney.sh
 ```
 
 3. Enter the alert email when asked and confirm the deployment. The script updates the stack `spqc`, publishes the web files, prints `WebUrl` and `UserPoolId`, and runs a smoke test with a temporary Cognito user.

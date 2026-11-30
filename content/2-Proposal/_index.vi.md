@@ -106,7 +106,7 @@ Tài khoản có 200 USD credit dùng trong 3 tháng, đủ cho dự án. AWS Bu
 - Chi phí: AWS Budgets, dữ liệu tự xóa, chỉ dựng khi cần và xóa bằng `sam delete`.
 - Thời gian: làm gọn, chạy được trước rồi mới hoàn thiện.
 - Lạm dụng: mỗi lô tối đa 9 ảnh và mỗi ảnh tối đa 5 MB, đăng nhập bắt buộc, API giới hạn 10 yêu cầu mỗi giây (đợt tối đa 20), kết quả Rekognition được lưu đệm, AWS Budgets cảnh báo chi phí; nếu cần có thể chuyển lại sang chế độ chỉ quản trị viên tạo tài khoản.
-- Ngưỡng đo: ngưỡng độ nét (R05) được hiệu chỉnh bằng 9 ảnh thật thay vì dùng ngưỡng khởi điểm, và bộ kiểm tra tự động (179 bài kiểm thử) chạy trên máy trước mỗi lần đóng gói.
+- Ngưỡng đo: ngưỡng độ nét (R05) được hiệu chỉnh bằng 9 ảnh thật thay vì dùng ngưỡng khởi điểm, và tôi đã chạy đủ 181 bài kiểm thử của bản workshop 6l trên Windows.
 
 *Kế hoạch dự phòng*
 - Dùng AWS SAM để dựng lại cả hệ thống từ mã khi cần.

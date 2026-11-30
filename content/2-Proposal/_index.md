@@ -106,7 +106,7 @@ The account has 200 USD of credit valid for 3 months, enough for the project. AW
 - Cost: AWS Budgets, data deleted automatically, resources created only when needed and removed with `sam delete`.
 - Time: keep it small, make it run first, polish later.
 - Abuse: at most 9 photos per batch and 5 MB per photo, sign-in required, API limited to 10 requests per second (burst 20), Rekognition results cached, AWS Budgets cost alerts; if needed the pool can go back to administrator-created accounts only.
-- Measurement thresholds: the sharpness threshold (R05) was tuned with 9 real photos instead of using a starting guess, and an automated test suite (179 tests) runs on my machine before each package is built.
+- Measurement thresholds: the sharpness threshold (R05) was tuned with 9 real photos instead of using a starting guess, and I ran all 181 automated tests for the 6l workshop release on Windows.
 
 *Contingency plan*
 - Use AWS SAM to rebuild the whole system from code when needed.
