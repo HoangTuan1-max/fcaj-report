@@ -1,0 +1,34 @@
+---
+title: "Internship Report"
+date: 2026-11-30
+weight: 1
+chapter: false
+---
+
+# Internship Report
+### Student information:
+&emsp; **Full name:** [TO FILL]
+
+&emsp; **Student ID:** [TO FILL]
+
+&emsp; **University:** [TO FILL]
+
+&emsp; **Major:** [TO FILL]
+
+&emsp; **Internship company:** Amazon Web Services Vietnam Co., Ltd.
+
+&emsp; **Position:** Workforce Bootcamp - First Cloud AI Journey
+
+&emsp; **Internship period:** From 22/09/2026 to 30/11/2026
+
+&emsp; **Workshop topic:** Seller Photo QC (one-person team)
+
+### Report contents
+
+1.  [Worklog](1-Worklog/)
+2.  [Proposal](2-Proposal/)
+3.  [Blogs Posted](3-BlogsPosted/)
+4.  [Events Participated](4-EventParticipated/)
+5.  [Workshop](5-Workshop/)
+6.  [Self-Evaluation](6-Self-evaluation/)
+7.  [Sharing and Feedback](7-Feedback/)
