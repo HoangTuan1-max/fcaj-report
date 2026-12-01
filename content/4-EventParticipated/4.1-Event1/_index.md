@@ -19,7 +19,7 @@ pre: " <b> 4.1. </b> "
 
 ### Key Highlights
 
-Main points of the talk, taken from the public recording of the Fireside Chat.
+Main points of the talk:
 
 - **DynamoDB came from a real need:** Amazon saw that most queries were simple key-value lookups, so it built a database that fits that kind of query
 - **Game days:** deliberately taking a whole data center offline to test how the system tolerates failure

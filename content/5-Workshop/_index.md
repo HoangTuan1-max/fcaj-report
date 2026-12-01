@@ -14,11 +14,13 @@ Seller Photo QC is a serverless web app on AWS that checks product photos agains
 
 **Source code:** <https://github.com/HoangTuan1-max/seller-photo-qc> (the deployed package, with tests and an operations guide).
 
+[Recorded demo](https://youtu.be/C3fE2VKItGI)
+
 ### 1. Prerequisites
 - An AWS account on the Free plan; this account can only use the Sydney Region (ap-southeast-2).
 - AWS CloudShell in Sydney (AWS SAM CLI and Python 3.13 are already there).
 - An email address to receive CloudWatch alerts through SNS.
-- Git access to the public source repository. Commit `5753a6ab` contains the 6l source used for this workshop.
+- Git access to the public source repository. Commit `fd7eccae` contains package 6m, the version running on the live demo.
 
 ### 2. Architecture and data flow
 ![Seller Photo QC architecture](/images/architecture.png)
@@ -29,7 +31,7 @@ Services: CloudFront and S3 (web), Cognito, API Gateway (HTTP API), three Lambda
 2. The web app calls `POST /sessions`; `create_session` saves the session in DynamoDB and returns one presigned POST per image.
 3. The browser uploads each image straight to S3 `uploads/` (JPEG or PNG, at most 5 MB, link valid 5 minutes).
 4. S3 sends an event to SQS; SQS invokes `check_image` (one message at a time, at most 2 in parallel; after 3 failed receives the message goes to the dead-letter queue).
-5. `check_image` measures the photo against 13 rules, calls Rekognition for text and moderation (results cached 7 days by SHA-256), builds a fixed copy when needed, saves it with a thumbnail to S3 `fixed/` and `thumbs/`, and writes the result to DynamoDB.
+5. The worker reads the image and gets text and moderation results from the cache or Rekognition. It checks the photo, creates a fixed copy where possible and writes the result to DynamoDB. The API checks for duplicates once the batch is complete.
 6. The web app calls `GET /sessions/{id}` and shows a Pass / Warning / Error table; `get_session` also signs 5-minute download links. The seller can rename a batch, rename or delete a photo with `PATCH` and `DELETE`.
 7. CloudWatch logs, metrics and four alarms report problems by email through SNS; AWS Budgets warns when cost crosses the threshold.
 
@@ -38,7 +40,7 @@ Services: CloudFront and S3 (web), Cognito, API Gateway (HTTP API), three Lambda
 2. Clone the source, select the workshop version and run its deployment script:
 
 ```bash
-git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach 5753a6ab && bash tools/run-sydney.sh
+git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach fd7eccae && bash tools/run-sydney.sh
 ```
 
 3. Enter the alert email when asked and confirm the deployment. The script updates the stack `spqc`, publishes the web files, prints `WebUrl` and `UserPoolId`, and runs a smoke test with a temporary Cognito user.
@@ -56,9 +58,10 @@ git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-pho
 After the demo, empty the two buckets and delete the stack, then remove the packaging bucket and old Lambda layer versions if they are no longer needed.
 
 ```bash
-# Empty the two buckets, then delete the stack (names come from the stack outputs)
-aws s3 rm "s3://<web-bucket>" --recursive
-aws s3 rm "s3://<images-bucket>" --recursive
+# Read the bucket names from the stack outputs, empty both buckets, then delete the stack
+out() { aws cloudformation describe-stacks --stack-name spqc --region ap-southeast-2 --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+aws s3 rm "s3://$(out WebBucketName)" --recursive
+aws s3 rm "s3://$(out ImagesBucketName)" --recursive
 sam delete --stack-name spqc --region ap-southeast-2
 ```
 

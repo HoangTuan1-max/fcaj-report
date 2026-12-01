@@ -14,11 +14,13 @@ Seller Photo QC là web app serverless trên AWS, kiểm tra ảnh sản phẩm 
 
 **Mã nguồn:** <https://github.com/HoangTuan1-max/seller-photo-qc> (gói đang chạy, kèm bộ kiểm thử và hướng dẫn vận hành).
 
+[Video demo](https://youtu.be/C3fE2VKItGI)
+
 ### 1. Điều kiện tiên quyết
 - Một tài khoản AWS gói Free; tài khoản này chỉ dùng được Region Sydney (ap-southeast-2).
 - AWS CloudShell ở Sydney (đã có sẵn AWS SAM CLI và Python 3.13).
 - Một địa chỉ email để nhận cảnh báo CloudWatch qua SNS.
-- Git để lấy mã nguồn công khai. Commit `5753a6ab` chứa bản 6l dùng trong bài workshop.
+- Git để lấy mã nguồn công khai. Commit `fd7eccae` chứa gói 6m, bản đang chạy trên web demo.
 
 ### 2. Kiến trúc và luồng dữ liệu
 ![Kiến trúc Seller Photo QC](/images/architecture.png)
@@ -29,7 +31,7 @@ Dịch vụ: CloudFront và S3 (web), Cognito, API Gateway (HTTP API), ba hàm L
 2. Web app gọi `POST /sessions`; `create_session` lưu phiên vào DynamoDB và trả một presigned POST cho mỗi ảnh.
 3. Trình duyệt tải từng ảnh thẳng lên S3 `uploads/` (JPEG hoặc PNG, tối đa 5 MB, link có hiệu lực 5 phút).
 4. S3 gửi sự kiện vào SQS; SQS gọi `check_image` (mỗi lần một tin, tối đa 2 bản chạy song song; sau 3 lần nhận thất bại, tin chuyển vào hàng đợi lỗi).
-5. `check_image` đo ảnh theo 13 quy tắc, gọi Rekognition đọc chữ và kiểm duyệt (kết quả lưu đệm 7 ngày theo SHA-256), tạo bản sửa khi cần, lưu bản sửa và ảnh nhỏ vào S3 `fixed/` và `thumbs/`, rồi ghi kết quả vào DynamoDB.
+5. Worker đọc ảnh và lấy kết quả Rekognition từ bộ nhớ đệm hoặc gọi dịch vụ khi cần. Worker kiểm từng ảnh, tạo bản sửa khi có phương án phù hợp và lưu kết quả vào DynamoDB. API kiểm ảnh trùng khi cả lô đã xử lý xong.
 6. Web app gọi `GET /sessions/{id}` và hiện bảng Đạt / Cảnh báo / Lỗi; `get_session` cũng ký link tải có hiệu lực 5 phút. Người bán đổi tên lô, đổi tên hoặc xóa ảnh bằng `PATCH` và `DELETE`.
 7. Log, metric và bốn alarm của CloudWatch báo vấn đề qua email bằng SNS; AWS Budgets cảnh báo khi chi phí vượt ngưỡng.
 
@@ -38,7 +40,7 @@ Dịch vụ: CloudFront và S3 (web), Cognito, API Gateway (HTTP API), ba hàm L
 2. Lấy mã nguồn, chọn đúng bản workshop rồi chạy script triển khai:
 
 ```bash
-git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach 5753a6ab && bash tools/run-sydney.sh
+git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach fd7eccae && bash tools/run-sydney.sh
 ```
 
 3. Nhập email nhận cảnh báo khi script hỏi và xác nhận triển khai. Script cập nhật stack `spqc`, đăng các tệp web, in `WebUrl` và `UserPoolId`, rồi chạy bài kiểm tra nhanh với một tài khoản Cognito tạm.
@@ -56,9 +58,10 @@ git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-pho
 Sau khi demo, làm rỗng hai bucket và xóa stack, rồi xóa bucket đóng gói và các phiên bản Lambda layer cũ nếu không còn cần.
 
 ```bash
-# Empty the two buckets, then delete the stack (names come from the stack outputs)
-aws s3 rm "s3://<web-bucket>" --recursive
-aws s3 rm "s3://<images-bucket>" --recursive
+# Read the bucket names from the stack outputs, empty both buckets, then delete the stack
+out() { aws cloudformation describe-stacks --stack-name spqc --region ap-southeast-2 --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+aws s3 rm "s3://$(out WebBucketName)" --recursive
+aws s3 rm "s3://$(out ImagesBucketName)" --recursive
 sam delete --stack-name spqc --region ap-southeast-2
 ```
 

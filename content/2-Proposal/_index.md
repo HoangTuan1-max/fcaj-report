@@ -10,11 +10,11 @@ pre: " <b> 2. </b> "
 ## Checking product photos against Shopee's listing rules with AWS Serverless
 
 ### 1. Executive Summary
-Seller Photo QC is a web app that helps individual sellers and small shops on Shopee check product photos before listing. A seller uploads up to 9 photos; the system measures each one against 13 rules taken from Shopee's official documents, reads the text in the image to catch phone numbers and links, then returns a Pass / Warning / Error table with the reason and the rule source. Mechanical problems such as a wrong ratio, a product that is too small or leftover GPS coordinates are fixed automatically (crop around the product, pad the borders or remove GPS) and the fix is re-checked; the seller sees before and after, then downloads the fixed photo. The seller can also rename a batch, rename or delete single photos and reopen earlier batches. The system runs fully serverless on AWS in the Sydney Region. The project is done by one person (a one-person team).
+Seller Photo QC is a web app that helps individual sellers and small shops on Shopee check product photos before listing. A seller uploads up to 9 photos; the system measures each one against 13 checks covering Shopee guidance, technical limits and seller privacy, reads the text in the image to catch phone numbers and links, then returns a Pass / Warning / Error table with the reason and the rule source. Mechanical problems such as a wrong ratio, a product that is too small or leftover GPS coordinates are fixed automatically (crop around the product, pad the borders or remove GPS) and the fix is re-checked; the seller sees before and after, then downloads the fixed photo. The seller can also rename a batch, rename or delete single photos and reopen earlier batches. The system runs fully serverless on AWS in the Sydney Region. The project is done by one person (a one-person team).
 
 ### 2. Problem Statement
 *Current problem*
-Shopee has mandatory rules and quality guidelines for images, but they are spread across several pages and use different numbers (for example the product must cover at least 40% of the image under the mandatory rule, while the cover-photo guide suggests 70%). Small sellers must check every photo by hand. Photo editors such as Photoroom and Canva only make photos look better and do not check the marketplace rules. Pasting photos one by one into a chatbot cannot check a batch and gives results that are not repeatable.
+Shopee has mandatory rules and quality guidelines for images, but they are spread across several pages and use different numbers (for example the product must cover at least 40% of the image under the mandatory rule, while the cover-photo guide suggests 70%). A seller needs to check individual photos and compare the batch for duplicates.
 
 *Solution*
 A web app that checks a batch of photos against a sourced rule set. Photos go straight from the browser to Amazon S3 using a presigned URL, S3 sends an event to Amazon SQS, AWS Lambda checks each photo, calls Amazon Rekognition to read text and moderate content, stores the fixed photo in S3 and the result in Amazon DynamoDB. AI (Rekognition) only reads text and moderates content; the rules and measurements decide whether a photo has a problem. A fix is only a suggestion the seller may choose to use.
@@ -44,10 +44,10 @@ The system is a serverless, event-driven architecture in one Region (ap-southeas
 - *AWS SAM and AWS CloudFormation*: build and delete the whole infrastructure from code.
 
 *Main flow*
-1. The seller signs in through Cognito, creates a check session and picks photos.
+1. The seller signs in through Cognito, selects the photos and requests a session.
 2. The browser uploads photos straight to S3 using presigned URLs.
-3. S3 sends an event to SQS; the `check_image` Lambda takes the photo and measures it against the rule set.
-4. The Lambda calls Rekognition to read text and moderate content. If a photo has a ratio problem (R04), a product that is too small (R08) or leftover GPS (R12), the Lambda builds a fix in one of three ways: crop around the product (CROP), pad the borders with the background colour (PAD) or only remove GPS (CLEAN), then re-runs the checks on the fixed photo without calling Rekognition again. Other problems such as blur, overlaid text or a dark photo are not fixed automatically; they come with advice for the seller.
+3. S3 sends an event to SQS. The worker reads and orients the image, prepares a JPEG and looks up its hash. On a cache miss it calls Rekognition for text and moderation.
+4. The worker combines the Rekognition results with its image measurements. Where a correction is possible, it crops, pads or removes GPS and saves a separate JPEG. Crops are measured again. Padding updates geometry and preserves warnings about the original content.
 5. Results are saved in DynamoDB; the web reads them through the API and shows the Pass / Warning / Error table.
 
 ### 4. Technical Implementation
@@ -73,7 +73,7 @@ The system is a serverless, event-driven architecture in one Region (ap-southeas
 - *30/11*: build the system, finish the report and submit.
 
 ### 6. Budget Estimation
-The figures below are estimates for demo volume, calculated from AWS public prices for the Sydney Region; no AWS Pricing Calculator export is attached.
+The demo-month figures below are calculated from AWS public prices for the Sydney Region. The real-use month is estimated in AWS Pricing Calculator: [Seller Photo QC estimate](https://calculator.aws/#/estimate?id=e4e7b3e5de267c5990312b2901e8dc262bc5e02f).
 
 
 *Demo volume assumption*: about 30 sessions × 9 photos plus about 210 evaluation photos, roughly 500 photos, two Rekognition calls per photo, about 10 users.
@@ -88,7 +88,7 @@ The figures below are estimates for demo volume, calculated from AWS public pric
 | CloudWatch | 0 to 1 USD |
 | **Total (demo month)** | **about 1 to 3 USD** |
 
-*In real use*: with 200 shops, each checking 50 photos a month (10,000 photos), the cost is about 22 USD a month, or about 0.002 USD per photo, mostly Rekognition.
+*In real use* (AWS Pricing Calculator): with 200 shops, each checking 50 photos a month (10,000 photos), the cost is about 28 USD a month (336.60 USD for 12 months), or about 0.003 USD per photo: Rekognition 24 USD, CloudWatch 3.47 USD, every other service under 1 USD. The calculator does not subtract the CloudWatch free tier (10 metrics, 10 alarms), so the real bill is closer to 25 USD.
 
 The account has 200 USD of credit valid for 3 months, enough for the project. AWS Budgets is set at 10 USD a month with email alerts at 50%, 80% and 100%.
 
@@ -106,12 +106,12 @@ The account has 200 USD of credit valid for 3 months, enough for the project. AW
 - Cost: AWS Budgets, data deleted automatically, resources created only when needed and removed with `sam delete`.
 - Time: keep it small, make it run first, polish later.
 - Abuse: at most 9 photos per batch and 5 MB per photo, sign-in required, API limited to 10 requests per second (burst 20), Rekognition results cached, AWS Budgets cost alerts; if needed the pool can go back to administrator-created accounts only.
-- Measurement thresholds: the sharpness threshold (R05) was tuned with 9 real photos instead of using a starting guess, and I ran all 181 automated tests for the 6l workshop release on Windows.
+- Measurement thresholds: the sharpness threshold (R05) was tuned with 9 real photos instead of using a starting guess, and all 182 automated tests of package 6m (the live version) pass on Windows.
 
 *Contingency plan*
 - Use AWS SAM to rebuild the whole system from code when needed.
-- Keep the demo video in case the resources have been deleted.
+- If the live demo is unavailable during grading, the [recorded demo](https://youtu.be/C3fE2VKItGI) shows the whole flow.
 
 ### 8. Expected Outcomes
-*Technical improvements*: a real web app running on AWS that checks a batch of 9 photos in about 30 seconds (a target, to be measured), with logs, metrics, alarms and email alerts, built and removed entirely by command.
+*Technical improvements*: a real web app running on AWS that checks a batch of photos in seconds (in the recorded demo a batch of 6 photos finished about 15 seconds after the seller pressed Check), with logs, metrics, alarms and email alerts, built and removed entirely by command.
 *Long-term value*: the rule set is stored as data and can be extended to other marketplaces (TikTok Shop, Lazada) once official rule sources are available.

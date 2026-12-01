@@ -19,7 +19,7 @@ pre: " <b> 4.1. </b> "
 
 ### Nội Dung Nổi Bật
 
-Tóm tắt các ý chính của buổi nói, theo bản ghi hình công khai của buổi Fireside Chat.
+Tóm tắt các ý chính của buổi nói:
 
 - **DynamoDB ra đời từ nhu cầu thực tế:** Amazon thấy phần lớn truy vấn chỉ là tra cứu theo khóa (key-value), nên làm ra một cơ sở dữ liệu đúng cho kiểu truy vấn đó
 - **Game day:** chủ động cắt hẳn một trung tâm dữ liệu để thử khả năng chịu lỗi của hệ thống
