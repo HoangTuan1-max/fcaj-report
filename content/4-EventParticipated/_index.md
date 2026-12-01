@@ -8,11 +8,11 @@ pre: " <b> 4. </b> "
 
 During my internship, I participated in one event: the Fireside Chat with Dr. Werner Vogels, CTO and Vice President of Amazon.
 
-### [Event 1](4.1-Event1/)
+### [Event 1](4.1-event1/)
 &emsp;**Event Name:** Fireside Chat with Dr. Werner Vogels
 
 &emsp;**Date & Time:** 08:30, October 2, 2026
 
-&emsp;**Location:** [TO FILL: venue, see the registration confirmation email from Luma]
+&emsp;**Location:** Bitexco Financial Tower, 2 Hai Trieu Street, Ho Chi Minh City
 
 &emsp;**Role:** Attendee
