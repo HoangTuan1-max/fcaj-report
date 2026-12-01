@@ -27,3 +27,7 @@ Every push to `main` runs `.github/workflows/hugo.yml`, which builds the site wi
 ```bash
 hugo server
 ```
+
+## Author
+
+Hoàng Đức Tuấn ([HoangTuan1-max](https://github.com/HoangTuan1-max)), FCAJ 2026.
