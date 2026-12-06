@@ -6,26 +6,13 @@ chapter: false
 pre: " <b> 3. </b> "
 ---
 
-During my internship I wrote 3 blog posts to share in the [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj).
+This section lists and introduces the 3 blogs I wrote to share in the [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj).
 
-### [Blog 1](3.1-blog1/)
-&emsp;**Title:** One Photo Costs 0.0024 USD on a Pay-Per-Call AI API: 5 Ways to Keep a Serverless Bill Small and the AWS Budgets Trap When Your Account Has Credits
+### [Blog 1 - How cheap is serverless? Each Rekognition photo costs 0.0024 USD, and the AWS Budgets trap when your account has credits](3.1-blog1/)
+A cost optimization post: for a pay-per-call AI API (for example Rekognition), what 10,000 photos a month cost, 5 ways to keep the bill small (a cache keyed by hash, no re-sending of fixed copies, a spending-rate ceiling, data and logs that expire, nothing running 24/7) and the AWS Budgets trap when an account has credits.
 
-&emsp;**Type:** Cost optimization strategy on AWS
+### [Blog 2 - Uploading 9 photos at once when each one takes seconds to process: how I split the work with S3, SQS and Lambda, and 6 settings that are easy to get wrong](3.2-blog2/)
+A guide to solving a real problem: uploading files straight to S3 with a presigned POST, processing them in the background with SQS and Lambda, and 6 settings that are easy to get wrong (size limit, the S3-to-SQS notification, visibility timeout, MaximumConcurrency, DLQ, duplicate processing).
 
-&emsp;**Summary:** The cost of a pay-per-call AI API (for example Rekognition): what 10,000 photos cost, 5 ways to keep the bill small (cache, no re-sending of fixed copies, a spending-rate ceiling, expiring data, nothing running 24/7) and the AWS Budgets trap when an account has credits.
-
-### [Blog 2](3.2-blog2/)
-&emsp;**Title:** Users Upload Photos in Bursts and Each One Needs Heavy Processing? Upload Straight to S3 with a Presigned POST, Process in the Background with SQS and Lambda, and 6 Settings That Are Easy to Get Wrong
-
-&emsp;**Type:** Guide to solving a real problem
-
-&emsp;**Summary:** Uploading files straight to S3 with a presigned POST and processing them in the background with SQS and Lambda: 6 settings that are easy to get wrong (size limit, visibility timeout, MaximumConcurrency, DLQ, duplicate processing).
-
-### [Blog 3](3.3-blog3/)
-&emsp;**Title:** Does API Gateway Tell Cognito ID Tokens and Access Tokens Apart? What the HTTP API JWT Authorizer Checks and Who Blocks the Wrong Token
-
-&emsp;**Type:** Guide to solving a real problem
-
-&emsp;**Summary:** Cognito returns an ID token and an access token; what the HTTP API JWT authorizer checks, whether it tells the two apart, and 3 ways to make the API accept only access tokens (route scopes, a token_use check in code).
-
+### [Blog 3 - ID token or access token? Does API Gateway or my own code return the 401 in my test?](3.3-blog3/)
+A guide to solving a real problem: Cognito returns an ID token and an access token, what the HTTP API JWT authorizer checks and whether it tells the two apart, plus 3 ways to make the API accept only access tokens (route scopes, a token_use check in code) and how to test it yourself.

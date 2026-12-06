@@ -6,26 +6,13 @@ chapter: false
 pre: " <b> 3. </b> "
 ---
 
-Trong thời gian thực tập, em đã viết 3 bài blog để chia sẻ trên [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj).
+Phần này liệt kê và giới thiệu 3 bài blog em viết để chia sẻ trên [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj).
 
-### [Blog 1](3.1-blog1/)
-&emsp;**Tiêu đề:** 1 ẢNH TỐN 0,0024 USD CHO API AI TÍNH THEO LƯỢT GỌI: 5 CÁCH GIỮ HÓA ĐƠN SERVERLESS NHỎ VÀ CÁI BẪY CỦA AWS BUDGETS KHI TÀI KHOẢN CÓ CREDIT
+### [Blog 1 - Serverless rẻ đến đâu? Mỗi ảnh gọi Rekognition tốn 0,0024 USD, và cái bẫy của AWS Budgets khi tài khoản có credit](3.1-blog1/)
+Bài về tối ưu chi phí trên AWS: với một API AI tính theo lượt gọi (ví dụ Rekognition), 10.000 ảnh mỗi tháng tốn bao nhiêu, 5 cách giữ hóa đơn nhỏ (cache theo hash, không gửi lại bản sửa, đặt trần tốc độ, dữ liệu và log tự hết hạn, không để tài nguyên chạy 24/7) và cái bẫy của AWS Budgets khi tài khoản có credit.
 
-&emsp;**Loại bài:** Chiến lược tối ưu chi phí trên AWS
+### [Blog 2 - Tải 9 ảnh lên cùng lúc mà mỗi ảnh xử lý mất vài giây: mình chia việc bằng S3, SQS và Lambda, và 6 chỗ dễ cấu hình sai](3.2-blog2/)
+Bài hướng dẫn giải quyết một vấn đề thực tế: tải file thẳng lên S3 bằng presigned POST, xử lý nền bằng SQS và Lambda, và 6 chỗ dễ cấu hình sai (giới hạn dung lượng, thông báo S3 sang SQS, visibility timeout, MaximumConcurrency, DLQ, xử lý trùng).
 
-&emsp;**Tóm tắt:** Chi phí của một API AI tính theo lượt gọi (ví dụ Rekognition): 10.000 ảnh tốn bao nhiêu, 5 cách giữ hóa đơn nhỏ (cache, không gửi lại bản sửa, đặt trần tốc độ, dữ liệu tự hết hạn, không tài nguyên chạy 24/7) và bẫy của AWS Budgets khi tài khoản có credit.
-
-### [Blog 2](3.2-blog2/)
-&emsp;**Tiêu đề:** NGƯỜI DÙNG TẢI ẢNH LÊN DỒN DẬP, MỖI ẢNH PHẢI XỬ LÝ NẶNG? TẢI THẲNG LÊN S3 BẰNG PRESIGNED POST, XỬ LÝ NỀN QUA SQS VÀ LAMBDA, VÀ 6 THÔNG SỐ DỄ CẤU HÌNH SAI
-
-&emsp;**Loại bài:** Hướng dẫn giải quyết một vấn đề thực tế
-
-&emsp;**Tóm tắt:** Tải file thẳng lên S3 bằng presigned POST, xử lý nền bằng SQS và Lambda: 6 thông số dễ cấu hình sai (giới hạn dung lượng, visibility timeout, MaximumConcurrency, DLQ, xử lý trùng).
-
-### [Blog 3](3.3-blog3/)
-&emsp;**Tiêu đề:** API GATEWAY CÓ PHÂN BIỆT ID TOKEN VÀ ACCESS TOKEN CỦA COGNITO KHÔNG? JWT AUTHORIZER CỦA HTTP API KIỂM GÌ VÀ AI CHẶN LOẠI TOKEN SAI
-
-&emsp;**Loại bài:** Hướng dẫn giải quyết một vấn đề thực tế
-
-&emsp;**Tóm tắt:** Cognito trả ID token và access token; JWT authorizer của HTTP API kiểm gì, có phân biệt hai loại token không, và 3 cách để API chỉ chấp nhận access token (scope trên route, kiểm token_use trong code).
-
+### [Blog 3 - ID token hay access token? Cái 401 trong test của mình do API Gateway trả hay do code của mình trả?](3.3-blog3/)
+Bài hướng dẫn giải quyết một vấn đề thực tế: Cognito trả ID token và access token, JWT authorizer của HTTP API kiểm những gì và có tự phân biệt hai loại token không, cùng 3 cách để API chỉ chấp nhận access token (scope trên route, kiểm token_use trong code) và cách tự thử.

@@ -6,74 +6,73 @@ chapter: false
 pre: " <b> 3.1. </b> "
 ---
 
-# One Photo Costs 0.0024 USD on a Pay-Per-Call AI API: 5 Ways to Keep a Serverless Bill Small and the AWS Budgets Trap When Your Account Has Credits
+# How cheap is serverless? Each Rekognition photo costs 0.0024 USD, and the AWS Budgets trap when your account has credits
 
-Suppose you build an application where users upload photos, and every photo calls Amazon Rekognition twice (DetectText to read text, DetectModerationLabels to check content). Serverless infrastructure is almost free when nobody is around; the AI API billed per call is the big item. This post estimates the cost, shows 5 ways to keep the bill small and one AWS Budgets trap that anyone using credits can fall into.
+Before running my FCAJ workshop for real, I calculated its cost in the AWS Pricing Calculator. The scenario I assumed: 200 shops, each checking 50 photos a month, so 10,000 photos. The result was about 28 USD a month: Rekognition 24 USD, CloudWatch 3.47 USD, and Lambda, S3, DynamoDB and SQS each under 1 USD.
 
-A warning up front: the scenario is my own assumption, and every number is an estimate from AWS price lists (Sydney Region, ap-southeast-2, AWS Price List version of 11 September 2026), not a real invoice. Prices change, so check the pricing pages again before you budget for real.
+Two things in the preparation week decided how I calculated. On 23 November I tried the Amazon Bedrock Playground and got a ThrottlingException (the account's quota was 0), so I chose Rekognition to read text and moderate photos. On 27 November I found out the account can only use the Sydney Region (the other Regions are blocked by a service policy), so every number below is a Sydney price.
+
+So for this kind of system the money is not in the "serverless" part, it is in an AI API that bills per call. This post writes down 5 things I did to keep the number of calls from growing, and one AWS Budgets trap that anyone using an account with credits should know about.
+
+A word up front to avoid misunderstanding: the scenario is my assumption and every number is an estimate from price lists (I checked the Rekognition price against the AWS Price List for the Sydney Region, version of 11 September 2026), not a real invoice. Prices change, so please check the pricing pages again before you calculate for your own project.
 
 ![Cost of a pay-per-call AI API and 5 ways to keep the bill small](/images/3-BlogsPosted/blog1-cost.png)
 
-## [1] Where does the money go?
+**Where does the money go?**
 
-- In Sydney, Rekognition costs 0.0012 USD per image (first 1 million images per month) for both DetectText and DetectModerationLabels. Every new photo calls 2 APIs, so it costs 0.0024 USD.
-- 10,000 photos per month is 20,000 calls, that is 20,000 × 0.0012 = 24 USD.
-- Compute is much cheaper. If each photo runs Lambda for 3 seconds with 2 GB of memory, 10,000 photos is 10,000 × 3 × 2 = 60,000 GB-seconds, 15% of the free tier of 400,000 GB-seconds per month (the free tier also includes 1 million requests per month).
+Rekognition in Sydney charges 0.0012 USD per image for each API (first 1 million images per month). For every new photo I call two APIs: DetectText to read the text in the picture and DetectModerationLabels to check the content. So one photo costs 0.0024 USD. It sounds tiny, but 10,000 photos is 20,000 calls, which is 24 USD.
 
-Conclusion: most of the bill is the number of AI API calls, so reducing the number of calls comes first.
+And Lambda? Say each photo runs for 3 seconds with 2 GB of memory: 10,000 photos is 60,000 GB-seconds, only 15% of the free tier (400,000 GB-seconds per month). So I only needed to focus on one thing: reducing the number of API calls.
 
-## [2] 5 ways to keep the bill small
+**5 things I did to keep the bill from growing**
 
-### Way 1: pay once per photo (cache by hash)
+**1. Pay once per photo**
 
-Hash the exact data you send to the API with SHA-256, store the result in DynamoDB with a TTL, and reuse it when the same hash shows up. Re-running 1,000 photos already processed: without a cache it costs 1,000 × 2 × 0.0012 = 2.40 USD, with a cache close to 0. Write a test: upload the same photo twice and check that the second time makes no API call.
+Users uploading the exact same photo again is very common. I hash exactly the data sent to Rekognition with SHA-256, store the result in DynamoDB with a 7-day TTL, and reuse it when the same hash shows up.
 
-### Way 2: do not send the fixed copy back
+Re-running 1,000 photos already processed: without a cache it costs 1,000 × 2 × 0.0012 = 2.40 USD, with a cache close to 0. If 3 out of every 10 photos are duplicates, 10,000 photos cost only 70% × 24 = 16.80 USD.
 
-If your application fixes photos (crop, pad, strip metadata) and checks them again, do not send the fixed copy to the billed API when the results of the original are still usable, such as the text in the picture and the moderation labels. Check the fixed copy with measurements that run locally. If you send it again, each photo costs 4 calls instead of 2: 10,000 photos is 48 USD instead of 24 USD (worst case, when every photo is fixed).
+My automated tests have a case for this: upload the same photo twice, and the second time must not call the API.
 
-### Way 3: put a ceiling on the spending rate
+**2. Do not send the fixed copy back**
 
-If sign-up is open to anyone, block at several layers:
-- Limit the number of photos per upload and the size of each photo.
-- API Gateway throttles requests with a token bucket algorithm (rate and burst). Beyond the limit, clients get a 429 Too Many Requests error. You can set it per stage or per route.
-- MaximumConcurrency on the Lambda that reads SQS: values from 2 to 1,000, with no extra charge.
+My system fixes photos (crop, add padding, remove GPS coordinates) and checks them again. The text in the picture and the moderation labels still belong to the original photo, so I reuse the old results and check the fixed copy with measurements that run inside Lambda.
 
-A quick calculation: if each photo takes t seconds, n workers process at most n × 3,600 / t photos per hour. With t = 3 seconds (an assumption) and n = 2, that is 2,400 photos per hour, at most about 2,400 × 0.0024 ≈ 5.76 USD of API cost per hour, even under a flood of uploads. Without MaximumConcurrency the ceiling is only the account's concurrent execution quota (see Service Quotas), so the spending rate is many times higher under the same calculation.
+If I sent it to Rekognition again, every photo would become 4 calls: 10,000 photos would be 48 USD instead of 24 USD (worst case, when every photo is fixed).
 
-### Way 4: data and logs expire by themselves
+**3. Put a ceiling on the spending rate**
 
-- S3 Lifecycle deletes temporary files after a few days. The documentation notes there may be a delay between the expiration date and the moment S3 removes the object.
-- DynamoDB TTL deletes expired items late, typically within a few days. So the read code should treat an item whose ttl is less than or equal to now as gone.
-- CloudWatch Logs keeps log data indefinitely by default. Set a retention period on every log group, and declare the log group in your template so Lambda does not create a default log group that never expires.
+Sign-up on my web app is open to anyone, so I had to allow for someone (or a buggy loop) uploading non-stop. I block at several layers: at most 9 photos per upload and 5 MB per photo; API Gateway limits requests to 10 per second (burst 20) and clients get a 429 error beyond that; the Lambda that reads SQS runs at most 2 copies at once (MaximumConcurrency 2).
 
-### Way 5: nothing runs when nobody uses it
+A quick calculation: if each photo takes 3 seconds, 2 workers process at most 2 × 3,600 / 3 = 2,400 photos per hour, which is about 5.76 USD of Rekognition per hour, even under a flood of uploads. Without MaximumConcurrency the ceiling would only be the account's concurrent execution quota (400 on my account), so the spending rate would be much higher under the same calculation.
 
-Pick pay-per-use services (Lambda, SQS, DynamoDB on-demand) and avoid hourly-billed resources such as a NAT Gateway or an always-on server for a small load. When nothing is billed while nobody is around, the monthly bill falls naturally.
+**4. Let data and logs expire**
 
-## [3] The AWS Budgets trap when your account has credits
+Original files on S3 are deleted after 1 day, fixed copies and thumbnails after 7 days (S3 Lifecycle). DynamoDB has a 7-day TTL. CloudWatch Logs keeps logs indefinitely by default, so I set 7 days on all 3 log groups right in the template.
 
-Suppose your account has 200 USD of credit and you set an AWS Budgets monthly budget of 10 USD with email alerts at 50%, 80% and 100%.
+Two notes from the documentation: S3 may delete late after the expiration date, and DynamoDB deletes expired items typically within a few days. So the read code must treat an expired item as gone instead of waiting for it to vanish.
 
-According to the AWS Budgets documentation, a cost budget can include or exclude items such as credits, refunds, taxes and support charges, and "net unblended" cost is the actual cost after all discounts and credits are applied. If credits are part of what is counted, the number Budgets compares with your threshold is the cost after credits. While credits last, that is close to 0, so a 10 USD threshold is hard to reach and the alert email may not arrive until the credits run out, which is exactly when real money starts being charged.
+**5. Nothing runs when nobody uses it**
 
-The fix is to untick Credits under Charge types (an advanced option when you create the budget) so the budget tracks real usage cost, before credits. If your account has credits, review this setting when you create a budget.
+The system has no VPC, NAT Gateway or always-on server, so when nobody is around it costs almost nothing.
 
-## [4] How to read the numbers in this post
+**The AWS Budgets trap when your account has credits**
 
-- The scenario of 10,000 photos per month and 3 seconds per photo is my assumption, not measured on a real system.
-- These are estimates from price lists, not compared with Cost Explorer for a real month.
-- Prices are for the Sydney Region, AWS Price List of 11 September 2026. Check again before budgeting.
-- The savings (30% duplicate photos cached, sending the fixed copy again) are comparison examples, not measurements.
+I learned AWS Budgets from The First Cloud Journey lab in October (creating a budget from the Monthly cost budget template, setting alert thresholds and an email). On 27 November I set a monthly budget of 10 USD for the project, with email alerts at 50%, 80% and 100%. My account has 200 USD of credit (100 USD when I signed up, another 100 USD for completing 5 tasks in the account-creation lab), and that is where you need to be careful.
 
-## [5] Conclusion
+According to the AWS Budgets documentation, a cost budget can include or exclude credits, and "net unblended" cost is the cost after all discounts and credits are applied. If credits are counted, the number Budgets compares with your threshold is the cost after credits. While credits last that is close to 0, so a 10 USD threshold is hard to reach and the alert email may not arrive until the credits run out, which is exactly when real money starts being charged.
 
-In a serverless architecture a small bill does not come from picking cheap services. It comes from not making redundant calls (cache, not re-sending the fixed copy), putting a ceiling on the rate (MaximumConcurrency, API limits), letting data expire, and not keeping anything running when it is not used. And when you have credits, make sure your alerts really count real usage cost.
+I unticked Credits under Charge types (an advanced option when you create the budget), so the budget tracks real usage cost, before credits. If your account has credits, review this setting when you create a budget.
 
-How do you set up cost alerts, especially when your account still has credits? I would like to learn more.
+**Being straight about the numbers**
 
-## [6] References
+The scenario of 10,000 photos and 3 seconds per photo is my assumption. The calculator also does not subtract the CloudWatch free tier, so the real bill may be closer to 25 USD. I do not have a real invoice from a month of running to compare with Cost Explorer, and the "30% duplicate photos" and "sending the fixed copy again" figures are only comparison examples.
 
+If you see a number that looks off, or you know a way to keep the Rekognition bill even smaller, please tell me.
+
+**What I read:**
+
+- The First Cloud Journey lab, Getting Started with AWS Budget: https://000007.awsfcaj.com/
 - Amazon Rekognition pricing: https://aws.amazon.com/rekognition/pricing/
 - AWS Price List (ap-southeast-2, version of 11 Sep 2026): https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRekognition/current/ap-southeast-2/index.json
 - AWS Lambda pricing (free tier): https://aws.amazon.com/lambda/pricing/
@@ -85,4 +84,4 @@ How do you set up cost alerts, especially when your account still has credits? I
 - AWS Budgets, best practices (credits, net costs): https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html
 - Creating a cost budget: https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html
 
-#AWS #AWSStudyGroup #FCAJ #FirstCloudAIJourney #CostOptimization #AmazonRekognition #AWSBudgets #Serverless
+#AWS #AWSStudyGroup #FCAJ #CostOptimization #AmazonRekognition #AWSBudgets
