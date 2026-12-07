@@ -6,9 +6,9 @@ chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
-# ID token hay access token? Cái 401 trong test của mình do API Gateway trả hay do code của mình trả?
+# ID token hay access token? API Gateway có tự phân biệt hai loại token của Cognito không?
 
-Bộ smoke test của workshop FCAJ có một đoạn gửi ID token của Cognito vào API (cả POST /sessions lẫn GET /sessions/{id}) và đòi nhận 401. Test chỉ kiểm mã 401, nên nó không cho mình biết cái 401 đó do API Gateway trả hay do code Lambda của mình trả. Mình đọc lại tài liệu để tìm câu trả lời và ghi lại ở đây. Phần lớn bài dựa trên tài liệu, chỗ nào mình chưa tự thử thì nói rõ, và cuối bài có cách để bạn tự thử.
+Một câu hỏi hay gặp khi dùng Cognito với HTTP API của API Gateway: gửi ID token thay cho access token thì API có từ chối không, và từ chối ở lớp nào, API Gateway hay code backend? Mình đọc tài liệu để tìm câu trả lời và ghi lại ở đây. Phần lớn bài dựa trên tài liệu, chỗ nào mình chưa tự thử thì nói rõ, và cuối bài có cách để bạn tự thử.
 
 Để dễ nhớ: ID token giống thẻ sinh viên, cho biết bạn là ai. Access token giống vé vào cổng, cho biết bạn được vào đâu.
 
@@ -16,9 +16,7 @@ Bộ smoke test của workshop FCAJ có một đoạn gửi ID token của Cogni
 
 **Đăng nhập: authorization code và PKCE**
 
-Với ứng dụng chạy trên trình duyệt, nên dùng luồng authorization code kèm PKCE, và app client không có client secret (trình duyệt không giữ được bí mật). Workshop của mình dùng PKCE với phương thức S256: trình duyệt tạo code_verifier, băm SHA-256 thành code_challenge, chuyển người dùng sang trang đăng nhập của Cognito, nhận code ở địa chỉ callback rồi đổi code cùng code_verifier lấy token.
-
-Kết quả có hai token mà bài này quan tâm: ID token và access token.
+Với ứng dụng chạy trên trình duyệt, nên dùng luồng authorization code kèm PKCE, và app client không có client secret (trình duyệt không giữ được bí mật). Trình duyệt tạo code_verifier, băm SHA-256 thành code_challenge (phương thức S256), chuyển người dùng sang trang đăng nhập của Cognito, nhận code ở địa chỉ callback rồi đổi code cùng code_verifier lấy token. Kết quả có hai token mà bài này quan tâm: ID token và access token.
 
 **Hai token khác nhau ở đâu**
 
@@ -40,13 +38,13 @@ Chỗ này mình để ý một câu: tài liệu nói thẳng là không có c�
 
 **Vậy ID token có qua cổng không?**
 
-Authorizer của mình chỉ có issuer và danh sách audience là các app client. ID token có aud chính là ID của app client, nằm trong danh sách, nên theo mô tả của tài liệu thì ID token cũng thỏa các điều kiện trên và đi qua được cổng. Đây là mình suy ra từ tài liệu, chưa tách riêng lớp authorizer để thử (cách thử ở cuối bài).
+Với một authorizer chỉ có issuer và danh sách audience là các app client: ID token có aud chính là ID của app client, nằm trong danh sách, nên theo mô tả của tài liệu thì ID token cũng thỏa các điều kiện trên và đi qua được cổng. Đây là mình suy ra từ tài liệu, chưa tách riêng lớp authorizer để thử (cách thử ở cuối bài).
 
 **Ba cách để API chỉ nhận access token**
 
-Cách 1: đặt authorizationScopes cho route. ID token không có claim scope nên bị chặn ngay tại API Gateway, trước khi gọi backend. Nhớ liệt kê đủ các scope hợp lệ của mọi cách đăng nhập bạn dùng, vì token chỉ cần có một scope trong danh sách. Cách này tài liệu khuyên. Workshop của mình chưa đặt scope cho route, vì luồng đăng nhập bằng API của Cognito mà smoke test dùng không cấp scope openid (mình ghi chú ngay trong template), nên mình chưa thử cách này.
+Cách 1: đặt authorizationScopes cho route. ID token không có claim scope nên bị chặn ngay tại API Gateway, trước khi gọi backend. Nhớ liệt kê đủ các scope hợp lệ của mọi cách đăng nhập bạn dùng, vì token chỉ cần có một scope trong danh sách. Cách này tài liệu khuyên, mình chưa tự thử.
 
-Cách 2: kiểm token_use trong backend. Với Lambda, đọc các claim mà authorizer đã xác thực (requestContext.authorizer.jwt.claims), chỉ nhận khi token_use là access, nếu không trả 401. Đây là cách mình dùng trong workshop, và cái test ở đầu bài là để bắt buộc đúng điều này.
+Cách 2: kiểm token_use trong backend. Với Lambda, đọc các claim mà authorizer đã xác thực (requestContext.authorizer.jwt.claims), chỉ nhận khi token_use là access, nếu không trả 401.
 
 Cách 3: dùng issuer hoặc audience mà nhà cung cấp danh tính chỉ dùng cho access token, hướng mà tài liệu API Gateway nêu. Với Cognito mình chưa thấy cách tương ứng.
 

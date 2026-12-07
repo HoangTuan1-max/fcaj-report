@@ -6,9 +6,9 @@ chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
-# ID token or access token? Does API Gateway or my own code return the 401 in my test?
+# ID token or access token? Does API Gateway tell the two Cognito tokens apart on its own?
 
-The smoke test of my FCAJ workshop has a step that sends a Cognito ID token to the API (both POST /sessions and GET /sessions/{id}) and demands a 401. The test only checks the 401 status code, so it does not tell me whether that 401 comes from API Gateway or from my own Lambda code. I went back to the documentation to find the answer and wrote it down here. Most of the post is based on the documentation; where I have not tested something myself I say so, and at the end there is a way for you to test it.
+A question that comes up when you use Cognito with an API Gateway HTTP API: if a client sends the ID token instead of the access token, does the API reject it, and at which layer, API Gateway or your backend code? I went through the documentation to find the answer and wrote it down here. Most of the post is based on the documentation; where I have not tested something myself I say so, and at the end there is a way for you to test it.
 
 To remember the difference: the ID token is like a student card, it tells who you are. The access token is like a ticket at the gate, it tells where you may go.
 
@@ -16,9 +16,7 @@ To remember the difference: the ID token is like a student card, it tells who yo
 
 **Signing in: authorization code and PKCE**
 
-For an application running in a browser, use the authorization code flow with PKCE, and an app client with no client secret (a browser cannot keep a secret). My workshop uses PKCE with the S256 method: the browser creates a code_verifier, hashes it with SHA-256 into a code_challenge, sends the user to the Cognito sign-in page, receives a code at the callback address and exchanges the code plus the code_verifier for tokens.
-
-The result includes the two tokens this post cares about: the ID token and the access token.
+For an application running in a browser, use the authorization code flow with PKCE, and an app client with no client secret (a browser cannot keep a secret). The browser creates a code_verifier, hashes it with SHA-256 into a code_challenge (method S256), sends the user to the Cognito sign-in page, receives a code at the callback address and exchanges the code plus the code_verifier for tokens. The result includes the two tokens this post cares about: the ID token and the access token.
 
 **How the two tokens differ**
 
@@ -40,13 +38,13 @@ One sentence stood out here: the documentation says plainly that there is no sta
 
 **So does the ID token get through the gate?**
 
-My authorizer has only an issuer and an audience list of app clients. The ID token has the app client ID in aud, which is in the list, so according to the documentation it also satisfies the checks above and gets through. This is inferred from the documentation; I did not isolate the authorizer layer to test it (how to test is at the end of the post).
+With an authorizer that has only an issuer and an audience list of app clients: the ID token has the app client ID in aud, which is in the list, so according to the documentation it also satisfies the checks above and gets through. This is inferred from the documentation; I did not isolate the authorizer layer to test it (how to test is at the end of the post).
 
 **Three ways to make the API accept only access tokens**
 
-Way 1: set authorizationScopes on the route. An ID token has no scope claim, so it is stopped at API Gateway before the backend is called. List all valid scopes of every sign-in method you use, because the token needs only one scope from the list. The documentation recommends this. My workshop does not set scopes on the routes, because the sign-in through the Cognito API that my smoke test uses does not grant the openid scope (I left a note about it in my template), so I have not tried this way.
+Way 1: set authorizationScopes on the route. An ID token has no scope claim, so it is stopped at API Gateway before the backend is called. List all valid scopes of every sign-in method you use, because the token needs only one scope from the list. The documentation recommends this; I have not tried it myself.
 
-Way 2: check token_use in the backend. With Lambda, read the claims the authorizer already validated (requestContext.authorizer.jwt.claims), accept the request only when token_use is access, otherwise return 401. This is what I use in my workshop, and the test at the top of this post exists to require exactly that.
+Way 2: check token_use in the backend. With Lambda, read the claims the authorizer already validated (requestContext.authorizer.jwt.claims), accept the request only when token_use is access, otherwise return 401.
 
 Way 3: use an issuer or audience that your identity provider uses only for access tokens, the direction the API Gateway documentation mentions. For Cognito I have not found an equivalent.
 
