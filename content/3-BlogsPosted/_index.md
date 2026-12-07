@@ -8,8 +8,8 @@ pre: " <b> 3. </b> "
 
 This section lists and introduces the 3 blogs I wrote to share in the [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj).
 
-### [Blog 1 - How cheap is serverless? Each Rekognition photo costs 0.0024 USD, and the AWS Budgets trap when your account has credits](3.1-blog1/)
-A cost optimization post: for a pay-per-call AI API (for example Rekognition), what 10,000 photos a month cost, 5 ways to keep the bill small (a cache keyed by hash, no re-sending of fixed copies, a spending-rate ceiling, data and logs that expire, nothing running 24/7) and the AWS Budgets trap when an account has credits.
+### [Blog 1 - You opened the port but still cannot reach your EC2 instance? How Security Groups and Network ACLs differ, and how to find the layer that blocks you](3.1-blog1/)
+A guide to solving a real problem: you opened a port in the Security Group but still cannot reach the instance. How a Security Group (stateful, allow rules only) differs from a Network ACL (stateless, allow and deny rules evaluated by number), three common traps (ephemeral ports on the return path, rule order, a missing route or public IP) and how to find the blocking layer with Reachability Analyzer and VPC Flow Logs.
 
 ### [Blog 2 - Uploading 9 photos at once when each one takes seconds to process: splitting the work with S3, SQS and Lambda, and 6 settings that are easy to get wrong](3.2-blog2/)
 A guide to solving a real problem: uploading files straight to S3 with a presigned POST, processing them in the background with SQS and Lambda, and 6 settings that are easy to get wrong (size limit, the S3-to-SQS notification, visibility timeout, MaximumConcurrency, DLQ, duplicate processing).

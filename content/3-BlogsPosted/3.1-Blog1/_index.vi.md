@@ -6,66 +6,60 @@ chapter: false
 pre: " <b> 3.1. </b> "
 ---
 
-# Serverless rẻ đến đâu? Mỗi ảnh gọi Rekognition tốn 0,0024 USD, và cái bẫy của AWS Budgets khi tài khoản có credit
+# Mở cổng rồi mà vẫn không vào được EC2? Security Group và Network ACL khác nhau ở đâu, và cách tìm lớp nào đang chặn
 
-Nhiều bạn nghĩ serverless thì hóa đơn sẽ nhỏ vì "dùng bao nhiêu trả bấy nhiêu". Nhưng với một API AI tính theo lượt gọi, tiền nằm ở số lần gọi chứ không nằm ở Lambda hay S3. Bài này mình tổng hợp từ bảng giá và tài liệu AWS: một ảnh tốn bao nhiêu, 5 cách giữ hóa đơn nhỏ, và một cái bẫy của AWS Budgets khi tài khoản có credit.
+Bạn mở port 80 trong Security Group nhưng truy cập vẫn bị timeout. Hoặc mở cả chiều vào rồi mà phản hồi không quay lại. Nhiều khi thủ phạm không phải Security Group mà là một lớp khác nằm ngay bên cạnh: Network ACL. Bài này mình tổng hợp từ tài liệu VPC của AWS: hai lớp này khác nhau thế nào, ba bẫy hay gặp, và cách tìm xem lớp nào đang chặn.
 
-Nói trước cho khỏi hiểu lầm: ví dụ bên dưới là giả định, các con số tính từ bảng giá (Amazon Rekognition ở Region Sydney, AWS Price List bản 11/09/2026), không phải hóa đơn thật. Giá có thể đổi, bạn đối chiếu lại trên trang giá nhé.
+Mình dựa vào tài liệu, chưa tự thử từng trường hợp, nên phần cách kiểm tra bên dưới là gợi ý để bạn thử.
 
-![Chi phí một API AI tính theo lượt gọi và 5 cách giữ hóa đơn nhỏ](/images/3-BlogsPosted/blog1-cost.png)
+![Security Group và Network ACL trên đường đi của traffic vào instance, ba bẫy hay gặp và cách tìm lớp đang chặn](/images/3-BlogsPosted/blog1-network.png)
 
-**Tiền đi đâu?**
+**Hai lớp lọc traffic**
 
-Rekognition ở Sydney tính 0,0012 USD mỗi ảnh cho từng API (1 triệu ảnh đầu tiên mỗi tháng). Giả sử mỗi ảnh gọi hai API: DetectText để đọc chữ trong ảnh và DetectModerationLabels để kiểm duyệt nội dung. Vậy một ảnh tốn 0,0024 USD. Nghe nhỏ, nhưng 10.000 ảnh mỗi tháng là 20.000 lệnh, tức 24 USD.
+Security Group (SG) gắn vào từng instance, còn Network ACL (NACL) gắn vào cả subnet. Traffic từ Internet vào instance phải được cả hai lớp cho phép.
 
-Còn Lambda? Giả sử mỗi ảnh chạy 3 giây với 2 GB RAM, 10.000 ảnh là 60.000 GB-giây, mới bằng 15% free tier (400.000 GB-giây mỗi tháng). Nên việc đáng làm nhất là giảm số lệnh gọi API.
+- Security Group là stateful: phản hồi của traffic đã được phép tự đi qua mà không cần luật chiều ngược lại. SG chỉ có luật allow, không có luật deny. SG mới tạo chưa cho phép chiều vào nào, và cho phép mọi chiều ra.
+- Network ACL là stateless: phản hồi phải có luật riêng. NACL có cả allow và deny, luật đánh số từ 1 đến 32766, xét từ số nhỏ đến lớn và dừng ở luật khớp đầu tiên. Cuối danh sách luôn có luật * chặn mọi thứ chưa khớp. NACL mặc định của VPC cho phép tất cả.
 
-**5 cách giữ hóa đơn nhỏ**
+**Bẫy 1: quên cổng tạm ở chiều về**
 
-**1. Một ảnh chỉ trả tiền một lần**
+Vì NACL là stateless nên mở cổng 443 chiều vào là chưa đủ. Client chọn một cổng tạm (ephemeral port) để gửi request, và phản hồi quay về đúng cổng đó. Dải cổng tùy hệ điều hành của client: nhiều nhân Linux (kể cả Amazon Linux) dùng 32768 đến 61000, Windows Server 2008 trở lên dùng 49152 đến 65535, còn request từ Elastic Load Balancing dùng 1024 đến 65535. Luật ra của NACL cần cho phép dải đó. Tài liệu gợi ý muốn bao phủ mọi loại client thì mở 1024 đến 65535, rồi thêm luật deny cho những cổng bạn không muốn trong dải này.
 
-Băm SHA-256 đúng dữ liệu gửi cho API, lưu kết quả vào DynamoDB kèm TTL, lần sau gặp cùng hash thì lấy lại. Chạy lại 1.000 ảnh đã xử lý: không có cache tốn 1.000 × 2 × 0,0012 = 2,40 USD, có cache gần như 0. Giả sử cứ 10 ảnh có 3 ảnh trùng, 10.000 ảnh chỉ còn 70% × 24 = 16,80 USD.
+**Bẫy 2: thứ tự số luật của NACL**
 
-**2. Đừng gửi lại bản đã sửa**
+NACL dừng ở luật khớp đầu tiên. Nếu có luật deny số 90 và luật allow số 100 cho cùng một nguồn thì traffic vẫn bị chặn, dù luật allow nằm ngay sau. Tài liệu khuyên đánh số theo bước 10 hoặc 100 để sau này còn chèn thêm luật.
 
-Nếu bạn cắt hoặc chỉnh ảnh rồi kiểm lại, chữ trong ảnh và nhãn kiểm duyệt vẫn là của ảnh gốc, nên dùng lại kết quả cũ. Gửi lại bản sửa cho API thì mỗi ảnh thành 4 lệnh: 10.000 ảnh là 48 USD thay vì 24 USD (trường hợp xấu nhất).
+**Bẫy 3: không phải lúc nào cũng do luật**
 
-**3. Đặt trần cho tốc độ tiêu tiền**
+Trước khi sửa luật, kiểm tra đường đi: subnet có route tới Internet Gateway không, và instance có public IPv4 hoặc Elastic IP không. Thiếu một trong hai thì SG và NACL mở hết vẫn không vào được từ Internet.
 
-Nếu ai cũng đăng ký được, hãy tính cả trường hợp có người (hoặc một vòng lặp lỗi) tải ảnh liên tục. Có vài lớp chặn: giới hạn số ảnh và dung lượng mỗi lần tải; API Gateway giới hạn tần suất (vượt thì trả lỗi 429); Lambda đọc SQS thì đặt MaximumConcurrency (từ 2 đến 1.000, không tính thêm tiền).
+**Tìm xem lớp nào đang chặn**
 
-Ví dụ đặt 2 và mỗi ảnh mất 3 giây thì tối đa 2 × 3.600 / 3 = 2.400 ảnh mỗi giờ, tức khoảng 5,76 USD mỗi giờ dù bị tải dồn. Không đặt thì trần chỉ còn là hạn mức chạy đồng thời của tài khoản.
+VPC Reachability Analyzer là công cụ phân tích cấu hình: bạn chọn nguồn và đích, nếu không tới được thì nó chỉ ra thành phần chặn, ví dụ security group, network ACL, route table hoặc load balancer.
 
-**4. Cho dữ liệu và log tự hết hạn**
+VPC Flow Logs ghi từng luồng là ACCEPT hay REJECT. Vì SG là stateful còn NACL là stateless, nếu thấy chiều vào ACCEPT mà phản hồi chiều ra REJECT thì nghi ngờ NACL. Tài liệu có ví dụ với ping: NACL cho phép ICMP vào nhưng không cho ra, flow log hiện một bản ghi ACCEPT cho gói ping đi vào và một bản ghi REJECT cho gói phản hồi.
 
-Dùng S3 Lifecycle để xóa file tạm sau vài ngày, DynamoDB TTL để xóa kết quả cũ, và đặt thời hạn lưu cho CloudWatch Logs vì mặc định log được giữ vô thời hạn. Hai lưu ý từ tài liệu: S3 có thể xóa trễ hơn ngày hết hạn, và DynamoDB xóa item hết hạn thường trong vài ngày, nên code đọc phải coi item hết hạn là đã mất.
+Một lưu ý nhỏ: khi mở cổng 22 (SSH) hoặc 3389 (RDP), tài liệu khuyên chỉ cho phép các dải IP cụ thể. Đặt 0.0.0.0/0 nghĩa là ai cũng truy cập được vào instance qua cổng đó.
 
-**5. Không để gì chạy khi không ai dùng**
+**Thứ tự kiểm tra mình gợi ý**
 
-Lambda, SQS và DynamoDB tính theo lượt dùng. Máy chủ chạy 24/7 thì tính theo giờ dù không ai gọi.
+1. Ứng dụng có đang chạy và lắng nghe đúng cổng không.
+2. Route tới Internet Gateway và public IP.
+3. Security Group: có luật vào cho đúng cổng và đúng nguồn.
+4. Network ACL: luật vào, luật ra (cổng tạm) và thứ tự số luật.
+5. Vẫn chưa rõ thì chạy Reachability Analyzer hoặc xem Flow Logs.
 
-**Cái bẫy của AWS Budgets khi tài khoản có credit**
-
-Giả sử tài khoản có 200 USD credit và bạn đặt AWS Budgets 10 USD mỗi tháng, gửi email ở 50%, 80% và 100%. Theo tài liệu AWS Budgets, cost budget có thể gồm hoặc loại trừ credit, và chi phí "net unblended" là chi phí sau khi áp mọi giảm giá và credit. Nếu credit được tính vào, con số Budgets đem so với ngưỡng là chi phí sau khi trừ credit. Khi credit còn, con số đó gần như bằng 0, nên ngưỡng 10 USD khó chạm tới và email cảnh báo có thể không đến cho tới khi credit hết, tức là lúc tiền thật bắt đầu bị trừ.
-
-Cách xử lý: bỏ chọn Credits ở phần Charge types (tùy chọn nâng cao khi tạo budget) để budget theo dõi chi phí dùng thật, tính trước khi trừ credit.
-
-**Nói thẳng về các con số**
-
-Mọi con số ở đây là ví dụ giả định để so sánh (10.000 ảnh, 3 giây mỗi ảnh, 30% ảnh trùng, gửi lại bản sửa), mình chưa đối chiếu với hóa đơn thật. Bạn thấy số nào lệch, hoặc có cách giữ hóa đơn API AI nhỏ hơn, cho mình xin góp ý với nhé.
+Bạn hay gặp trường hợp nào: quên cổng tạm trong NACL, thiếu route, hay deny số nhỏ chặn nhầm? Cho mình biết nhé.
 
 **Tài liệu mình đã đọc:**
 
-- Bài lab The First Cloud Journey, Getting Started with AWS Budget: https://000007.awsfcaj.com/
-- Amazon Rekognition pricing: https://aws.amazon.com/rekognition/pricing/
-- AWS Price List (ap-southeast-2, bản 11/09/2026): https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRekognition/current/ap-southeast-2/index.json
-- AWS Lambda pricing (free tier): https://aws.amazon.com/lambda/pricing/
-- Lambda, scaling và maximum concurrency cho SQS: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
-- Throttle requests to your HTTP API: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html
-- S3 Lifecycle, expiration và độ trễ: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html
-- DynamoDB Time to Live: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
-- CloudWatch Logs, thời gian giữ log: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html
-- AWS Budgets, best practices (credit, net costs): https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html
-- Creating a cost budget: https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html
+- Control traffic to your AWS resources using security groups: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+- Security group rules: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
+- Control subnet traffic with network access control lists: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+- Custom network ACLs (ephemeral ports): https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html
+- Default network ACL: https://docs.aws.amazon.com/vpc/latest/userguide/default-network-acl.html
+- Enable internet access using an internet gateway: https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html
+- Flow log record examples (security group and network ACL rules): https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html
+- What is Reachability Analyzer?: https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html
 
-#AWS #AWSStudyGroup #FCAJ #CostOptimization #AmazonRekognition #AWSBudgets
+#AWS #AWSStudyGroup #FCAJ #AmazonVPC #SecurityGroup #NetworkACL

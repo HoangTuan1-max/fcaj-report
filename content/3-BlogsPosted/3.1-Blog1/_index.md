@@ -6,66 +6,60 @@ chapter: false
 pre: " <b> 3.1. </b> "
 ---
 
-# How cheap is serverless? Each Rekognition photo costs 0.0024 USD, and the AWS Budgets trap when your account has credits
+# You opened the port but still cannot reach your EC2 instance? How Security Groups and Network ACLs differ, and how to find the layer that blocks you
 
-Many people think serverless means a small bill because you "pay only for what you use". But with an AI API that bills per call, the money is in the number of calls, not in Lambda or S3. In this post I put together, from the price list and the AWS documentation, what one photo costs, 5 ways to keep the bill small, and one AWS Budgets trap when an account has credits.
+You open port 80 in the Security Group but the request still times out. Or you open the inbound direction and the response never comes back. Often the culprit is not the Security Group but another layer right next to it: the Network ACL. In this post I put together, from the AWS VPC documentation, how the two layers differ, three common traps, and how to find which layer is blocking.
 
-A word up front: the examples below are assumptions, and the numbers are calculated from the price list (Amazon Rekognition in the Sydney Region, AWS Price List version of 11 September 2026), not from a real invoice. Prices change, so please check the pricing page again.
+I rely on the documentation and have not tried every case myself, so the checking steps below are suggestions for you to try.
 
-![Cost of a pay-per-call AI API and 5 ways to keep the bill small](/images/3-BlogsPosted/blog1-cost.png)
+![Security Group and Network ACL on the path of traffic to an instance, three common traps and how to find the blocking layer](/images/3-BlogsPosted/blog1-network.png)
 
-**Where does the money go?**
+**Two layers that filter traffic**
 
-Rekognition in Sydney charges 0.0012 USD per image for each API (first 1 million images per month). Suppose every photo calls two APIs: DetectText to read the text in the picture and DetectModerationLabels to check the content. So one photo costs 0.0024 USD. It sounds tiny, but 10,000 photos a month is 20,000 calls, which is 24 USD.
+A Security Group (SG) is attached to each instance, while a Network ACL (NACL) is attached to the whole subnet. Traffic from the internet to an instance must be allowed by both layers.
 
-And Lambda? Say each photo runs for 3 seconds with 2 GB of memory: 10,000 photos is 60,000 GB-seconds, only 15% of the free tier (400,000 GB-seconds per month). So the most useful thing to do is to reduce the number of API calls.
+- A Security Group is stateful: the response to allowed traffic goes through without a rule for the opposite direction. An SG has only allow rules, no deny rules. A new SG allows no inbound traffic yet, and allows all outbound traffic.
+- A Network ACL is stateless: the response needs its own rule. A NACL has both allow and deny rules, numbered 1 to 32766, evaluated from the lowest number and stopping at the first match. The list always ends with a * rule that denies everything not matched. The default NACL of a VPC allows everything.
 
-**5 ways to keep the bill small**
+**Trap 1: forgetting ephemeral ports on the return path**
 
-**1. Pay once per photo**
+Because a NACL is stateless, opening port 443 inbound is not enough. The client picks an ephemeral port to send the request, and the response comes back to exactly that port. The range depends on the client's operating system: many Linux kernels (including Amazon Linux) use 32768 to 61000, Windows Server 2008 and later use 49152 to 65535, and requests from Elastic Load Balancing use 1024 to 65535. The outbound rule of the NACL must allow that range. To cover every kind of client, the documentation suggests opening 1024 to 65535, then adding deny rules for the ports in that range you do not want.
 
-Hash exactly the data you send to the API with SHA-256, store the result in DynamoDB with a TTL, and reuse it when the same hash shows up. Re-running 1,000 photos already processed: without a cache it costs 1,000 × 2 × 0.0012 = 2.40 USD, with a cache close to 0. If 3 out of every 10 photos are duplicates, 10,000 photos cost only 70% × 24 = 16.80 USD.
+**Trap 2: the rule numbers of a NACL**
 
-**2. Do not send the fixed copy back**
+A NACL stops at the first matching rule. If you have a deny rule numbered 90 and an allow rule numbered 100 for the same source, the traffic is still blocked even though the allow rule comes right after. The documentation recommends numbering in steps of 10 or 100 so you can insert rules later.
 
-If you crop or adjust a photo and check it again, the text in the picture and the moderation labels still belong to the original photo, so reuse the old results. Sending the fixed copy to the API again turns every photo into 4 calls: 10,000 photos would be 48 USD instead of 24 USD (worst case).
+**Trap 3: it is not always the rules**
 
-**3. Put a ceiling on the spending rate**
+Before editing rules, check the path: does the subnet have a route to an internet gateway, and does the instance have a public IPv4 address or an Elastic IP? If either is missing, you still cannot reach it from the internet even with the SG and NACL fully open.
 
-If anyone can sign up, allow for someone (or a buggy loop) uploading non-stop. There are a few layers: limit the number and size of photos per upload; limit the request rate in API Gateway (beyond it clients get a 429 error); and for a Lambda that reads SQS, set MaximumConcurrency (2 to 1,000, no extra charge).
+**Finding which layer is blocking**
 
-For example, with 2 and 3 seconds per photo, you process at most 2 × 3,600 / 3 = 2,400 photos per hour, about 5.76 USD per hour, even under a flood of uploads. Without it the ceiling is only the account's concurrent execution quota.
+VPC Reachability Analyzer is a configuration analysis tool: you pick a source and a destination, and if the destination is not reachable it identifies the blocking component, for example a security group, network ACL, route table or load balancer.
 
-**4. Let data and logs expire**
+VPC Flow Logs record each flow as ACCEPT or REJECT. Since an SG is stateful and a NACL is stateless, if you see ACCEPT for the inbound direction but REJECT for the response going out, suspect the NACL. The documentation has a ping example: the NACL allows inbound ICMP but not outbound, and the flow log shows one ACCEPT record for the incoming ping and one REJECT record for the response.
 
-Use S3 Lifecycle to delete temporary files after a few days, DynamoDB TTL to delete old results, and set a retention period on CloudWatch Logs because logs are kept indefinitely by default. Two notes from the documentation: S3 may delete late after the expiration date, and DynamoDB deletes expired items typically within a few days, so the read code must treat an expired item as gone.
+A small note: when you open port 22 (SSH) or 3389 (RDP), the documentation recommends allowing only specific IP address ranges. Using 0.0.0.0/0 means anyone can reach the instance on that port.
 
-**5. Nothing runs when nobody uses it**
+**The order I suggest for checking**
 
-Lambda, SQS and DynamoDB bill by usage. A server that runs 24/7 bills by the hour even when nobody calls it.
+1. Is the application running and listening on the right port?
+2. The route to the internet gateway and the public IP.
+3. Security Group: is there an inbound rule for the right port and source?
+4. Network ACL: inbound rules, outbound rules (ephemeral ports) and rule numbers.
+5. Still unclear? Run Reachability Analyzer or look at Flow Logs.
 
-**The AWS Budgets trap when your account has credits**
-
-Suppose your account has 200 USD of credit and you set an AWS Budgets monthly budget of 10 USD with email alerts at 50%, 80% and 100%. According to the AWS Budgets documentation, a cost budget can include or exclude credits, and "net unblended" cost is the cost after all discounts and credits are applied. If credits are counted, the number Budgets compares with your threshold is the cost after credits. While credits last that is close to 0, so a 10 USD threshold is hard to reach and the alert email may not arrive until the credits run out, which is exactly when real money starts being charged.
-
-The fix: untick Credits under Charge types (an advanced option when you create the budget) so the budget tracks real usage cost, before credits.
-
-**Being straight about the numbers**
-
-Every number here is an assumed example for comparison (10,000 photos, 3 seconds per photo, 30% duplicates, sending the fixed copy again), and I have not compared them with a real invoice. If you see a number that looks off, or you know a way to keep an AI API bill even smaller, please tell me.
+Which one do you run into most: forgetting ephemeral ports in the NACL, a missing route, or a low-numbered deny blocking by mistake? Let me know.
 
 **What I read:**
 
-- The First Cloud Journey lab, Getting Started with AWS Budget: https://000007.awsfcaj.com/
-- Amazon Rekognition pricing: https://aws.amazon.com/rekognition/pricing/
-- AWS Price List (ap-southeast-2, version of 11 Sep 2026): https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRekognition/current/ap-southeast-2/index.json
-- AWS Lambda pricing (free tier): https://aws.amazon.com/lambda/pricing/
-- Lambda scaling and maximum concurrency for SQS: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
-- Throttle requests to your HTTP API: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html
-- S3 Lifecycle, expiration and delay: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html
-- DynamoDB Time to Live: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
-- CloudWatch Logs, log retention: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html
-- AWS Budgets, best practices (credits, net costs): https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html
-- Creating a cost budget: https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html
+- Control traffic to your AWS resources using security groups: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+- Security group rules: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
+- Control subnet traffic with network access control lists: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+- Custom network ACLs (ephemeral ports): https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html
+- Default network ACL: https://docs.aws.amazon.com/vpc/latest/userguide/default-network-acl.html
+- Enable internet access using an internet gateway: https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html
+- Flow log record examples (security group and network ACL rules): https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html
+- What is Reachability Analyzer?: https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html
 
-#AWS #AWSStudyGroup #FCAJ #CostOptimization #AmazonRekognition #AWSBudgets
+#AWS #AWSStudyGroup #FCAJ #AmazonVPC #SecurityGroup #NetworkACL
