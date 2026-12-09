@@ -8,7 +8,7 @@ pre: " <b> 7. </b> "
 
 ### Lời cảm ơn
 
-Em xin cảm ơn các anh chị mentor và đội ngũ admin của chương trình First Cloud AI Journey đã đồng hành cùng em trong gần ba tháng vừa qua.
+Em xin cảm ơn các anh chị mentor và đội ngũ admin của chương trình First Cloud AI Journey đã đồng hành cùng em trong hơn hai tháng vừa qua.
 
 **Môi trường học tập.** Em cảm ơn chương trình đã cho em một nơi để học và làm việc ở văn phòng AWS tại tòa nhà Bitexco, cùng một cộng đồng các bạn thực tập sinh để trao đổi và học hỏi lẫn nhau.
 

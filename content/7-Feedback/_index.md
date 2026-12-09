@@ -8,7 +8,7 @@ pre: " <b> 7. </b> "
 
 ### Words of thanks
 
-I would like to thank the mentors and the admin team of the First Cloud AI Journey program for accompanying me over the past almost three months.
+I would like to thank the mentors and the admin team of the First Cloud AI Journey program for accompanying me for more than two months.
 
 **Learning environment.** Thank you for giving me a place to learn and work at the AWS office in the Bitexco building, and a community of fellow interns to talk with and learn from.
 

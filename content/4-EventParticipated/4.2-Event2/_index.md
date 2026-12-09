@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 4.2. </b> "
 ---
 
-# NTQ x AWS FCAJ Community Meetup (05/12/2026)
+# NTQ x AWS FCAJ Community Meetup (December 5, 2026)
 
 ### Event Information
 

@@ -43,7 +43,7 @@ Main points of the talk:
 
 ### Event Experience
 
-I registered for the Fireside Chat through Luma and attended it on the morning of Friday 02/10/2026 (starting at 08:30). The group photo of the event and a close-up of me in it are below.
+I registered for the Fireside Chat through Luma and attended it on the morning of Friday, October 2, 2026 (starting at 08:30). The group photo of the event and a close-up of me in it are below.
 
 #### Some event photos
 

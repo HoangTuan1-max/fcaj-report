@@ -19,7 +19,7 @@ chapter: false
 
 &emsp; **Position:** Workforce Bootcamp - First Cloud AI Journey
 
-&emsp; **Internship period:** From 22/09/2026 to 30/11/2026
+&emsp; **Internship period:** From September 22, 2026 to November 30, 2026
 
 &emsp; **Workshop topic:** Seller Photo QC (one-person team)
 

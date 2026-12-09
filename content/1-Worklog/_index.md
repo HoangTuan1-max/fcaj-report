@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 1. </b> "
 ---
 
-This worklog records my FCAJ internship from 09/22/2026 to the submission day 11/30/2026 (week 1 to week 11): getting started and creating an AWS account, self-studying core services through the FCJ labs (cost, IAM, serverless), then planning and building the Seller Photo QC project (solo).
+This worklog records my FCAJ internship from September 22, 2026 to the submission day, November 30, 2026 (week 1 to week 11): getting started and creating an AWS account, self-studying core services through the FCJ labs (cost, IAM, serverless), then planning and building the Seller Photo QC project (solo).
 
 **Week 1:** [Getting started with the program, rules, finding a team](1.1-week1/)
 

@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 6. </b> "
 ---
 
-During my internship at **Amazon Web Services Vietnam Co., Ltd. (First Cloud AI Journey program)** from **22/09/2026** to **30/11/2026**, I had the chance to get to know AWS services and apply them to a real project.
+During my internship at **Amazon Web Services Vietnam Co., Ltd. (First Cloud AI Journey program)** from **September 22, 2026** to **November 30, 2026**, I had the chance to get to know AWS services and apply them to a real project.
 I did the **Seller Photo QC** project on my own, a serverless system that checks product photos against Shopee's listing rules, and in doing so improved my skills in **reading official documentation, designing serverless architecture, Python programming, drawing diagrams and writing reports**.
 
 In my conduct, I tried to finish my tasks, follow the program's rules and ask in the discussion group when something was unclear. I also notice that I was sometimes uneven and left work until the end of the term.
