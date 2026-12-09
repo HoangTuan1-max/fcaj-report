@@ -42,13 +42,13 @@ The price of a big number: a failing message returns to the queue only after 360
 
 **Spot 4: batch size and MaximumConcurrency**
 
-If each photo is heavy to process, use batch size 1: a bad photo does not drag others down. MaximumConcurrency limits how many copies of the function a queue may invoke at once. Allowed values are 2 to 1,000 and there is no extra charge; set low, it puts a ceiling on the rate of calls to the processing API (and on spending). The documentation has two warnings: do not set MaximumConcurrency higher than the function's reserved concurrency, or Lambda may throttle your messages; and if you set reserved concurrency, use at least 5 to reduce the chance of throttling.
+If each photo is heavy to process, use batch size 1: a bad photo does not drag others down. MaximumConcurrency limits how many copies of the function a queue may invoke at once. Allowed values are 2 to 1,000 and there is no extra charge; set low, it puts a ceiling on the rate of calls to the processing API (and on spending). The documentation notes: do not set MaximumConcurrency higher than the function's reserved concurrency; if you set reserved concurrency, it must be greater than or equal to the total maximum concurrency of the SQS event sources on the function, or Lambda may throttle your messages.
 
 **Spot 5: when things fail**
 
 The Lambda documentation recommends a maxReceiveCount of at least 5, so Lambda gets a few tries before the message goes to the DLQ; if your function can be throttled, follow this recommendation. The worker can read the ApproximateReceiveCount attribute to know it is the last receive and write an error status before raising the error, so the user interface never hangs on "processing" forever.
 
-The DLQ should keep messages longer than the source queue: in a standard queue the retention clock starts when the message is first sent and is not reset when it moves to the DLQ. Also enable ReportBatchItemFailures so the function returns the itemIdentifier of only the failed messages and successful ones are not processed again; when the whole batch fails, still raise an exception so Lambda's Errors metric increases and the alarm fires.
+The DLQ should keep messages longer than the source queue: in a standard queue the retention clock starts when the message is first sent and is not reset when it moves to the DLQ. Also enable ReportBatchItemFailures so the function returns the itemIdentifier of only the failed messages and successful ones are not processed again; for a partial failure return batchItemFailures instead of raising an exception, because an exception makes the whole batch count as failed; only when the whole batch fails raise an exception so Lambda's Errors metric increases and the alarm fires.
 
 **Spot 6: running twice must still be correct**
 

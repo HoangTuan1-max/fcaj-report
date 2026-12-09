@@ -42,13 +42,13 @@ Cái giá của con số lớn: tin lỗi mỗi lần chỉ quay lại hàng đ�
 
 **Chỗ 4: batch size và MaximumConcurrency**
 
-Mỗi ảnh xử lý nặng thì để batch size 1: một ảnh lỗi không kéo ảnh khác. MaximumConcurrency giới hạn số bản hàm mà một hàng đợi được gọi cùng lúc, cho phép từ 2 đến 1.000 và không tính thêm tiền; đặt thấp thì tốc độ gọi API xử lý (và tốc độ tiêu tiền) có trần. Tài liệu có hai lưu ý: đừng đặt MaximumConcurrency cao hơn reserved concurrency của hàm, nếu không Lambda có thể throttle tin của bạn; và nếu đặt reserved concurrency thì nên tối thiểu 5 để giảm nguy cơ throttle.
+Mỗi ảnh xử lý nặng thì để batch size 1: một ảnh lỗi không kéo ảnh khác. MaximumConcurrency giới hạn số bản hàm mà một hàng đợi được gọi cùng lúc, cho phép từ 2 đến 1.000 và không tính thêm tiền; đặt thấp thì tốc độ gọi API xử lý (và tốc độ tiêu tiền) có trần. Tài liệu lưu ý: đừng đặt MaximumConcurrency cao hơn reserved concurrency của hàm; nếu đặt reserved concurrency thì nó phải lớn hơn hoặc bằng tổng MaximumConcurrency của các nguồn SQS trên hàm, nếu không Lambda có thể throttle tin của bạn.
 
 **Chỗ 5: khi có lỗi**
 
 Tài liệu Lambda khuyên đặt maxReceiveCount ít nhất 5, để Lambda có vài lần thử trước khi chuyển tin sang DLQ; nếu hàm của bạn có thể bị throttle thì nên theo khuyến nghị này. Worker có thể đọc thuộc tính ApproximateReceiveCount để biết đây là lần nhận cuối và ghi trạng thái lỗi trước khi ném lỗi, nhờ vậy giao diện không treo ở "đang xử lý" mãi.
 
-DLQ nên giữ lâu hơn hàng đợi nguồn: với hàng đợi Standard, hạn lưu tính từ lúc tin được gửi lần đầu và không được tính lại khi sang DLQ. Bật thêm ReportBatchItemFailures để hàm trả về itemIdentifier của những tin lỗi, tin thành công không bị xử lý lại; khi cả lô lỗi thì vẫn nên ném exception để chỉ số Errors của Lambda tăng và alarm kêu.
+DLQ nên giữ lâu hơn hàng đợi nguồn: với hàng đợi Standard, hạn lưu tính từ lúc tin được gửi lần đầu và không được tính lại khi sang DLQ. Bật thêm ReportBatchItemFailures để hàm trả về itemIdentifier của những tin lỗi, tin thành công không bị xử lý lại; lỗi một phần thì trả về batchItemFailures thay vì ném exception, vì exception làm cả lô bị coi là thất bại; chỉ khi cả lô lỗi mới nên ném exception để chỉ số Errors của Lambda tăng và alarm kêu.
 
 **Chỗ 6: chạy hai lần vẫn phải đúng**
 
