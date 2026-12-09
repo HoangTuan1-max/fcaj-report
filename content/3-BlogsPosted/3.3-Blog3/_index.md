@@ -8,6 +8,8 @@ pre: " <b> 3.3. </b> "
 
 # ID token or access token? Does API Gateway tell the two Cognito tokens apart on its own?
 
+*Posted in the AWS Study Group VN community:* https://www.facebook.com/groups/awsstudygroupfcj/posts/2365023950929230/
+
 A question that comes up when you use Cognito with an API Gateway HTTP API: if a client sends the ID token instead of the access token, does the API reject it, and at which layer, API Gateway or your backend code? I went through the documentation to find the answer and wrote it down here. Most of the post is based on the documentation; where I have not tested something myself I say so, and at the end there is a way for you to test it.
 
 To remember the difference: the ID token is like a student card, it tells who you are. The access token is like a ticket at the gate, it tells where you may go.

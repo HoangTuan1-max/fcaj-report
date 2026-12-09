@@ -8,6 +8,8 @@ pre: " <b> 3.3. </b> "
 
 # ID token hay access token? API Gateway có tự phân biệt hai loại token của Cognito không?
 
+*Bài đăng trên nhóm AWS Study Group VN:* https://www.facebook.com/groups/awsstudygroupfcj/posts/2365023950929230/
+
 Một câu hỏi hay gặp khi dùng Cognito với HTTP API của API Gateway: gửi ID token thay cho access token thì API có từ chối không, và từ chối ở lớp nào, API Gateway hay code backend? Mình đọc tài liệu để tìm câu trả lời và ghi lại ở đây. Phần lớn bài dựa trên tài liệu, chỗ nào mình chưa tự thử thì nói rõ, và cuối bài có cách để bạn tự thử.
 
 Để dễ nhớ: ID token giống thẻ sinh viên, cho biết bạn là ai. Access token giống vé vào cổng, cho biết bạn được vào đâu.
