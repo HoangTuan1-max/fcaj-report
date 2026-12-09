@@ -8,6 +8,8 @@ pre: " <b> 3.2. </b> "
 
 # Uploading 9 photos at once when each one takes seconds to process: splitting the work with S3, SQS and Lambda, and 6 settings that are easy to get wrong
 
+*Posted in the AWS Study Group VN community:* https://www.facebook.com/groups/awsstudygroupfcj/posts/2365704274194531/
+
 Picture a user selecting 9 photos and uploading them at the same moment, each needing two API calls and a few seconds of processing. If the API receives the photos and processes them inside the same request, the browser has to wait, one bad photo drags the whole batch down, and many users clicking at once multiply the number of calls (and the money).
 
 A common way to split the work: photos go straight to S3, S3 notifies an SQS queue, and Lambda takes the messages out one by one. In this post I put together, from the AWS documentation, 6 settings that are easy to get wrong when building that chain. The numbers are example settings in the Sydney Region (ap-southeast-2); the 12- and 18-minute marks in spot 3 are calculated from the example settings, not measured.

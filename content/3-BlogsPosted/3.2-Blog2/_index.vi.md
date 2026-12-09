@@ -8,6 +8,8 @@ pre: " <b> 3.2. </b> "
 
 # Tải 9 ảnh lên cùng lúc mà mỗi ảnh xử lý mất vài giây: chia việc bằng S3, SQS và Lambda, và 6 chỗ dễ cấu hình sai
 
+*Bài đăng trên nhóm AWS Study Group VN:* https://www.facebook.com/groups/awsstudygroupfcj/posts/2365704274194531/
+
 Hình dung người dùng chọn 9 ảnh và bấm tải lên một lúc, mỗi ảnh cần gọi hai API và mất vài giây. Nếu API nhận ảnh rồi làm luôn trong cùng một request thì trình duyệt phải đứng chờ, một ảnh lỗi kéo cả lô lỗi theo, và nhiều người bấm cùng lúc thì số lệnh gọi (cũng là tiền) tăng theo.
 
 Cách chia việc hay gặp: ảnh đi thẳng lên S3, S3 báo vào hàng đợi SQS, rồi Lambda lấy từng tin ra xử lý. Bài này mình tổng hợp từ tài liệu AWS 6 chỗ dễ cấu hình sai khi dựng chuỗi đó. Các con số là cấu hình ví dụ ở Region Sydney (ap-southeast-2); hai mốc 12 và 18 phút ở chỗ 3 là mình tính từ cấu hình ví dụ, chưa đo.
