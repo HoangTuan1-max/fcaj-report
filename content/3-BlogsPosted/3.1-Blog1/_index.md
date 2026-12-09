@@ -51,7 +51,7 @@ A small note: when you open port 22 (SSH) or 3389 (RDP), the documentation recom
 
 Which one do you run into most: forgetting ephemeral ports in the NACL, a missing route, or a low-numbered deny blocking by mistake? Let me know.
 
-**What I read:**
+**References:**
 
 - Control traffic to your AWS resources using security groups: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
 - Security group rules: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html

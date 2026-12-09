@@ -62,7 +62,7 @@ Both S3 and SQS Standard promise delivery at least once, so a photo can be proce
 
 Upload the same photo twice to make sure the second time makes no API call. Send a deliberately broken message into the queue to watch it go through the receives, the error status, the DLQ and the alert email. Upload a file over the size limit or of the wrong type to make sure S3 rejects it. This post has no measurements under many simultaneous users; if you have tuned these settings, please share it with me.
 
-**What I read:**
+**References:**
 
 - Using Lambda with Amazon SQS: https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
 - Configuring queue and batch settings for SQS event sources (visibility timeout): https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html

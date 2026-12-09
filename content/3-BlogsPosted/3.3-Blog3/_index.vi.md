@@ -27,7 +27,7 @@ Scope của access token phụ thuộc cách đăng nhập. Đăng nhập qua tr
 
 **JWT authorizer của HTTP API kiểm gì?**
 
-Theo tài liệu API Gateway, authorizer kiểm bốn thứ:
+Theo tài liệu API Gateway, authorizer kiểm chữ ký của token (bằng khóa lấy từ jwks_uri, khớp với kid) rồi mới kiểm các claim. Ngoài nbf và iat (thời điểm bắt đầu hiệu lực và thời điểm cấp token), những claim liên quan bài này là:
 
 - iss phải khớp issuer đã cấu hình.
 - aud hoặc client_id phải khớp một phần tử trong danh sách audience (chỉ xét client_id khi token không có aud).
@@ -58,7 +58,7 @@ Mình thấy nên kết hợp cách 1 và 2: một lớp chặn ở cổng, mộ
 
 Các bạn đang chặn ID token ở API bằng scope trên route, kiểm token_use trong code, hay cách khác? Mình muốn nghe thêm.
 
-**Tài liệu mình đã đọc:**
+**Tài liệu tham khảo:**
 
 - Understanding the access token: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-access-token.html
 - Understanding the ID token: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-id-token.html

@@ -27,7 +27,7 @@ The scopes of the access token depend on how the user signed in. Signing in thro
 
 **What does the HTTP API JWT authorizer check?**
 
-According to the API Gateway documentation, the authorizer checks four things:
+According to the API Gateway documentation, the authorizer first checks the token's signature (with the key from the jwks_uri that matches kid) and then validates the claims. Besides nbf and iat (the not-before and issued-at times), the claims that matter for this post are:
 
 - iss must match the configured issuer.
 - aud or client_id must match one entry in the audience list (client_id is evaluated only when the token has no aud).
@@ -58,7 +58,7 @@ I think it is best to combine ways 1 and 2: one layer at the gate, one in the co
 
 How do you block ID tokens at your API: scopes on the route, a token_use check in code, or something else? I would like to hear more.
 
-**What I read:**
+**References:**
 
 - Understanding the access token: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-access-token.html
 - Understanding the ID token: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-id-token.html

@@ -62,7 +62,7 @@ Cả S3 lẫn SQS Standard chỉ hứa giao tin ít nhất một lần, nên m�
 
 Tải cùng một ảnh hai lần để chắc rằng lần hai không gọi API. Gửi vào hàng đợi một tin cố ý hỏng để xem tin đi qua các lần nhận, trạng thái lỗi, DLQ và email cảnh báo. Tải một file vượt dung lượng hoặc sai loại để chắc rằng S3 từ chối. Bài này không có số đo khi nhiều người dùng cùng lúc, bạn nào chỉnh các thông số này rồi thì góp ý giúp mình nhé.
 
-**Tài liệu mình đã đọc:**
+**Tài liệu tham khảo:**
 
 - Using Lambda with Amazon SQS: https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
 - Configuring queue and batch settings for SQS event sources (visibility timeout): https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html

@@ -51,7 +51,7 @@ Một lưu ý nhỏ: khi mở cổng 22 (SSH) hoặc 3389 (RDP), tài liệu khu
 
 Bạn hay gặp trường hợp nào: quên cổng tạm trong NACL, thiếu route, hay deny số nhỏ chặn nhầm? Cho mình biết nhé.
 
-**Tài liệu mình đã đọc:**
+**Tài liệu tham khảo:**
 
 - Control traffic to your AWS resources using security groups: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
 - Security group rules: https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
