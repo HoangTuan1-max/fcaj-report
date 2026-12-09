@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 4. </b> "
 ---
 
-Trong quá trình thực tập, em đã tham gia 1 event: buổi Fireside Chat với Dr. Werner Vogels, CTO kiêm Phó Chủ tịch của Amazon. Em không tham gia được 1 event khác (Event 2) vì trùng lịch thi.
+Trong quá trình thực tập, em có 2 event. Event 1 em đã tham dự: buổi Fireside Chat với Dr. Werner Vogels, CTO kiêm Phó Chủ tịch của Amazon. Event 2 em không tham dự được vì trùng lịch thi và em đã xin phép vắng mặt.
 
 ### [Event 1](4.1-event1/)
 &emsp;**Tên sự kiện:** Fireside Chat with Dr. Werner Vogels
@@ -24,4 +24,4 @@ Trong quá trình thực tập, em đã tham gia 1 event: buổi Fireside Chat v
 
 &emsp;**Thông báo của ban tổ chức:** [bài đăng trên nhóm AWS Study Group VN](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2357176571713968)
 
-&emsp;**Vai trò trong sự kiện:** Không tham gia (trùng lịch thi môn NLP301c)
+&emsp;**Vai trò trong sự kiện:** Không tham dự (đã xin phép vắng mặt, trùng lịch thi môn NLP301c)

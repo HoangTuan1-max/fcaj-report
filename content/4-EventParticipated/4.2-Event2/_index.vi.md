@@ -17,7 +17,7 @@ pre: " <b> 4.2. </b> "
 
 ### Tình Trạng Tham Gia
 
-Em **không tham gia** sự kiện này.
+Em **không tham gia** sự kiện này và đã xin phép vắng mặt.
 
 **Lý do:** ngày 05/12/2026 em có lịch thi môn NLP301c tại trường, gồm bài thi thực hành (12h50–15h00) và bài thi trắc nghiệm (15h00–16h10).
 

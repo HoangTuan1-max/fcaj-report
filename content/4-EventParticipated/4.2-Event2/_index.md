@@ -17,7 +17,7 @@ pre: " <b> 4.2. </b> "
 
 ### Attendance
 
-I did **not attend** this event.
+I did **not attend** this event and asked for permission to be absent.
 
 **Reason:** on December 5, 2026 I had the NLP301c exam at school: a practical exam (12:50–15:00) and a multiple-choice exam (15:00–16:10).
 
