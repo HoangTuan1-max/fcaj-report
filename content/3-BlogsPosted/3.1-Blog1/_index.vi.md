@@ -8,6 +8,8 @@ pre: " <b> 3.1. </b> "
 
 # Mở cổng rồi mà vẫn không vào được EC2? Security Group và Network ACL khác nhau ở đâu, và cách tìm lớp nào đang chặn
 
+*Bài đăng trên nhóm AWS Study Group VN:* https://www.facebook.com/groups/awsstudygroupfcj/posts/2365008700930755/
+
 Bạn mở port 80 trong Security Group nhưng truy cập vẫn bị timeout. Hoặc mở cả chiều vào rồi mà phản hồi không quay lại. Nhiều khi thủ phạm không phải Security Group mà là một lớp khác nằm ngay bên cạnh: Network ACL. Bài này mình tổng hợp từ tài liệu VPC của AWS: hai lớp này khác nhau thế nào, ba bẫy hay gặp, và cách tìm xem lớp nào đang chặn.
 
 Mình dựa vào tài liệu, chưa tự thử từng trường hợp, nên phần cách kiểm tra bên dưới là gợi ý để bạn thử.

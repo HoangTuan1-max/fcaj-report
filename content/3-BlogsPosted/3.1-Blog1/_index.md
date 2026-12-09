@@ -8,6 +8,8 @@ pre: " <b> 3.1. </b> "
 
 # You opened the port but still cannot reach your EC2 instance? How Security Groups and Network ACLs differ, and how to find the layer that blocks you
 
+*Posted in the AWS Study Group VN community:* https://www.facebook.com/groups/awsstudygroupfcj/posts/2365008700930755/
+
 You open port 80 in the Security Group but the request still times out. Or you open the inbound direction and the response never comes back. Often the culprit is not the Security Group but another layer right next to it: the Network ACL. In this post I put together, from the AWS VPC documentation, how the two layers differ, three common traps, and how to find which layer is blocking.
 
 I rely on the documentation and have not tried every case myself, so the checking steps below are suggestions for you to try.
