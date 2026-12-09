@@ -36,26 +36,26 @@ Hàng đợi có sẵn ba thứ: bộ đệm khi nhiều ảnh đến cùng lúc
 
 Hình dung nhà hàng giữ bàn 15 phút: khách không tới thì bàn được nhường cho người khác. Visibility timeout cũng vậy. Khi worker lấy một tin, SQS giấu tin đó đi trong khoảng thời gian này. Nếu worker chưa xử lý xong mà hết giờ thì tin hiện lại và worker khác lấy mất, thế là ảnh bị xử lý hai lần.
 
-Ví dụ hàm có timeout 60 giây thì đặt visibility timeout 360 giây. Tài liệu Lambda khuyên đặt gấp ít nhất 6 lần timeout của hàm, và timeout hàm không được lớn hơn visibility timeout.
+Ví dụ hàm có timeout 60 giây thì đặt visibility timeout 360 giây. Tài liệu Lambda khuyên đặt gấp ít nhất 6 lần timeout của hàm (cộng thêm MaximumBatchingWindowInSeconds nếu bạn dùng cửa sổ gom batch), và timeout hàm không được lớn hơn visibility timeout.
 
 Cái giá của con số lớn: tin lỗi mỗi lần chỉ quay lại hàng đợi sau 360 giây. Nếu tin được nhận tối đa n lần, một ảnh hỏng nằm trong hệ thống khoảng (n − 1) × 360 giây trước khi bạn ghi trạng thái lỗi, và khoảng n × 360 giây trước khi sang DLQ. Với n = 3 là khoảng 12 và 18 phút; với n = 5 (mức tài liệu khuyên, xem chỗ 5) là khoảng 24 và 30 phút.
 
 **Chỗ 4: batch size và MaximumConcurrency**
 
-Mỗi ảnh xử lý nặng thì để batch size 1: một ảnh lỗi không kéo ảnh khác. MaximumConcurrency giới hạn số bản hàm mà một hàng đợi được gọi cùng lúc, cho phép từ 2 đến 1.000 và không tính thêm tiền; đặt thấp thì tốc độ gọi API xử lý (và tốc độ tiêu tiền) có trần. Tài liệu lưu ý: đừng đặt MaximumConcurrency cao hơn reserved concurrency của hàm; nếu đặt reserved concurrency thì nó phải lớn hơn hoặc bằng tổng MaximumConcurrency của các nguồn SQS trên hàm, nếu không Lambda có thể throttle tin của bạn.
+Mỗi ảnh xử lý nặng thì để batch size 1: một ảnh lỗi không kéo ảnh khác. MaximumConcurrency giới hạn số bản hàm mà một hàng đợi được gọi cùng lúc, cho phép từ 2 đến 1.000 và không tính thêm tiền; đặt thấp thì tốc độ gọi API xử lý (và tốc độ tiêu tiền) có trần. Tài liệu lưu ý: đừng đặt MaximumConcurrency cao hơn reserved concurrency của hàm, và khi đã đặt MaximumConcurrency thì reserved concurrency phải lớn hơn hoặc bằng tổng MaximumConcurrency của mọi nguồn SQS trên hàm, nếu không Lambda có thể throttle tin của bạn.
 
 **Chỗ 5: khi có lỗi**
 
-Tài liệu Lambda khuyên đặt maxReceiveCount ít nhất 5, để Lambda có vài lần thử trước khi chuyển tin sang DLQ; nếu hàm của bạn có thể bị throttle thì nên theo khuyến nghị này. Worker có thể đọc thuộc tính ApproximateReceiveCount để biết đây là lần nhận cuối và ghi trạng thái lỗi trước khi ném lỗi, nhờ vậy giao diện không treo ở "đang xử lý" mãi.
+Tài liệu Lambda khuyên đặt maxReceiveCount ít nhất 5, để Lambda có vài lần thử trước khi chuyển tin sang DLQ. Worker có thể đọc thuộc tính ApproximateReceiveCount để biết đây là lần nhận cuối và ghi trạng thái lỗi trước khi ném lỗi, nhờ vậy giao diện không treo ở "đang xử lý" mãi.
 
-DLQ nên giữ lâu hơn hàng đợi nguồn: với hàng đợi Standard, hạn lưu tính từ lúc tin được gửi lần đầu và không được tính lại khi sang DLQ. Bật thêm ReportBatchItemFailures để hàm trả về itemIdentifier của những tin lỗi, tin thành công không bị xử lý lại; lỗi một phần thì trả về batchItemFailures thay vì ném exception, vì exception làm cả lô bị coi là thất bại; chỉ khi cả lô lỗi mới nên ném exception để chỉ số Errors của Lambda tăng và alarm kêu.
+DLQ nên giữ lâu hơn hàng đợi nguồn: với hàng đợi Standard, hạn lưu tính từ lúc tin được gửi lần đầu và không được tính lại khi sang DLQ. Nếu sau này tăng batch size lên hơn 1, bật thêm ReportBatchItemFailures để hàm trả về itemIdentifier của những tin lỗi và tin thành công không bị xử lý lại. Tài liệu khuyên lỗi một phần thì trả về batchItemFailures thay vì ném exception, vì exception làm cả lô bị coi là thất bại. Khi cả lô lỗi (với batch size 1 thì luôn như vậy) hãy ném exception để chỉ số Errors của Lambda tăng và alarm kêu.
 
 **Chỗ 6: chạy hai lần vẫn phải đúng**
 
 Cả S3 lẫn SQS Standard chỉ hứa giao tin ít nhất một lần, nên một ảnh có thể bị xử lý hai lần. Ba cách giữ cho kết quả vẫn đúng:
 
 - Ghi kết quả bằng PutItem có điều kiện: chỉ ghi khi chưa có bản ghi, hoặc bản cũ là lỗi, hoặc bản cũ đã hết hạn.
-- Đặt tên file đầu ra theo hash nội dung, nên hai lượt chạy song song không ghi đè lên nhau.
+- Đặt tên file đầu ra theo hash của chính nội dung file, nên hai lượt chạy song song không ghi đè mất kết quả của nhau.
 - Cache kết quả của API tính tiền theo hash của dữ liệu gửi đi, kèm TTL. DynamoDB xóa item hết hạn trễ (theo tài liệu, thường trong vài ngày), nên code đọc coi item có ttl nhỏ hơn hoặc bằng hiện tại là không còn.
 
 **Cách kiểm tra nên thử**
@@ -70,8 +70,11 @@ Tải cùng một ảnh hai lần để chắc rằng lần hai không gọi API
 - Handling errors, partial batch response: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html
 - Lambda quotas (payload 6 MB): https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
 - Amazon SQS dead-letter queues (retention): https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
-- Amazon S3 event notifications (test message, at-least-once): https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html
+- Amazon S3 event notifications (at-least-once): https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html
+- Amazon S3 event types and destinations (s3:TestEvent): https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html
+- Granting permissions to publish event notifications to a destination (queue policy): https://docs.aws.amazon.com/AmazonS3/latest/userguide/grant-destinations-permissions-to-s3.html
 - boto3 generate_presigned_post: https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3/client/generate_presigned_post.html
 - DynamoDB Time to Live: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
+- DynamoDB condition expressions: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html
 
 #AWS #AWSStudyGroup #FCAJ #AmazonSQS #AWSLambda #AmazonS3 #Serverless

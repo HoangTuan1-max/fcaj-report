@@ -36,26 +36,26 @@ A queue gives you three things for free: a buffer when many photos arrive togeth
 
 Think of a restaurant holding a table for 15 minutes: if the guest does not show up, the table goes to someone else. Visibility timeout works the same way. When a worker takes a message, SQS hides it for this long. If the worker has not finished when time runs out, the message reappears and another worker takes it, so the photo is processed twice.
 
-For example, a function with a 60-second timeout gets a visibility timeout of 360 seconds. The Lambda documentation recommends at least six times the function timeout, and the function timeout must not exceed the visibility timeout.
+For example, a function with a 60-second timeout gets a visibility timeout of 360 seconds. The Lambda documentation recommends at least six times the function timeout (plus MaximumBatchingWindowInSeconds if you use a batching window), and the function timeout must not exceed the visibility timeout.
 
 The price of a big number: a failing message returns to the queue only after 360 seconds each time. If a message can be received at most n times, a broken photo stays in the system for about (n − 1) × 360 seconds before you record an error status, and about n × 360 seconds before it moves to the DLQ. With n = 3 that is about 12 and 18 minutes; with n = 5 (the value the documentation recommends, see spot 5) it is about 24 and 30 minutes.
 
 **Spot 4: batch size and MaximumConcurrency**
 
-If each photo is heavy to process, use batch size 1: a bad photo does not drag others down. MaximumConcurrency limits how many copies of the function a queue may invoke at once. Allowed values are 2 to 1,000 and there is no extra charge; set low, it puts a ceiling on the rate of calls to the processing API (and on spending). The documentation notes: do not set MaximumConcurrency higher than the function's reserved concurrency; if you set reserved concurrency, it must be greater than or equal to the total maximum concurrency of the SQS event sources on the function, or Lambda may throttle your messages.
+If each photo is heavy to process, use batch size 1: a bad photo does not drag others down. MaximumConcurrency limits how many copies of the function a queue may invoke at once. Allowed values are 2 to 1,000 and there is no extra charge; set low, it puts a ceiling on the rate of calls to the processing API (and on spending). The documentation notes: do not set MaximumConcurrency higher than the function's reserved concurrency, and once MaximumConcurrency is set, reserved concurrency must be greater than or equal to the total maximum concurrency of all SQS event sources on the function, or Lambda may throttle your messages.
 
 **Spot 5: when things fail**
 
-The Lambda documentation recommends a maxReceiveCount of at least 5, so Lambda gets a few tries before the message goes to the DLQ; if your function can be throttled, follow this recommendation. The worker can read the ApproximateReceiveCount attribute to know it is the last receive and write an error status before raising the error, so the user interface never hangs on "processing" forever.
+The Lambda documentation recommends a maxReceiveCount of at least 5, so Lambda gets a few tries before the message goes to the DLQ. The worker can read the ApproximateReceiveCount attribute to know it is the last receive and write an error status before raising the error, so the user interface never hangs on "processing" forever.
 
-The DLQ should keep messages longer than the source queue: in a standard queue the retention clock starts when the message is first sent and is not reset when it moves to the DLQ. Also enable ReportBatchItemFailures so the function returns the itemIdentifier of only the failed messages and successful ones are not processed again; for a partial failure return batchItemFailures instead of raising an exception, because an exception makes the whole batch count as failed; only when the whole batch fails raise an exception so Lambda's Errors metric increases and the alarm fires.
+The DLQ should keep messages longer than the source queue: in a standard queue the retention clock starts when the message is first sent and is not reset when it moves to the DLQ. If you later raise the batch size above 1, also enable ReportBatchItemFailures so the function returns the itemIdentifier of only the failed messages and successful ones are not processed again. The documentation advises returning batchItemFailures for a partial failure instead of raising an exception, because an exception makes the whole batch count as failed. When the whole batch fails (always the case with batch size 1), raise an exception so Lambda's Errors metric increases and the alarm fires.
 
 **Spot 6: running twice must still be correct**
 
 Both S3 and SQS Standard promise delivery at least once, so a photo can be processed twice. Three ways to keep the result correct:
 
 - Write results with a conditional PutItem: only when there is no record yet, or the old one is an error, or the old one has expired.
-- Name the output file after a hash of its content, so two parallel runs never overwrite each other.
+- Name the output file after a hash of that file's own content, so two parallel runs never overwrite each other's result.
 - Cache the result of the billed API by the hash of the data sent, with a TTL. DynamoDB deletes expired items late (according to the documentation, typically within a few days), so the read code treats an item whose ttl is less than or equal to now as gone.
 
 **What to try when testing**
@@ -70,8 +70,11 @@ Upload the same photo twice to make sure the second time makes no API call. Send
 - Handling errors, partial batch response: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html
 - Lambda quotas (6 MB payload): https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
 - Amazon SQS dead-letter queues (retention): https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
-- Amazon S3 event notifications (test message, at-least-once): https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html
+- Amazon S3 event notifications (at-least-once): https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html
+- Amazon S3 event types and destinations (s3:TestEvent): https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html
+- Granting permissions to publish event notifications to a destination (queue policy): https://docs.aws.amazon.com/AmazonS3/latest/userguide/grant-destinations-permissions-to-s3.html
 - boto3 generate_presigned_post: https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/s3/client/generate_presigned_post.html
 - DynamoDB Time to Live: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
+- DynamoDB condition expressions: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html
 
 #AWS #AWSStudyGroup #FCAJ #AmazonSQS #AWSLambda #AmazonS3 #Serverless
